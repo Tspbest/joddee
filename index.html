@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d0b">
+<meta name="description" content="จดรายได้ไรเดอร์ เก็บเงินตามเป้า และรู้ว่าวันนี้ใช้ได้เท่าไหร่">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="จดดี">
+<title>จดดี</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d0b; --raise:#121713; --raise-2:#1a211c; --line:#242c26;
+  --ink:#eef3ef; --soft:#b9c3bc; --muted:#8a958d;
+  --lime:#c4f560; --mint:#3ee0a0; --teal:#22c3b8;
+  --c-income:#3ee0a0; --c-credit:#a597ff; --c-fuel:#ffbe55; --c-other:#ff7a85;
+  --warn:#ff7a85;
+  --f-text:"Anuphan",system-ui,sans-serif;
+  --f-fig:"Manrope","Anuphan",system-ui,sans-serif;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px;
+  --r:16px; --r-sm:12px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-text);font-size:16px;line-height:1.55;
+  letter-spacing:.005em;caret-color:var(--lime);min-height:100vh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+::selection{background:var(--lime);color:#0a0d0b}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px;border-radius:8px}
+.fig{font-family:var(--f-fig);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em}
+button{font:inherit;color:inherit}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+
+.wrap{max-width:440px;margin:0 auto;padding:var(--s4) var(--s4) var(--s10)}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s5)}
+.brand{display:flex;align-items:center;gap:var(--s3)}
+.logo{width:40px;height:40px;border-radius:var(--r-sm);display:grid;place-items:center;background:var(--lime);color:#0a0d0b}
+.logo svg{width:26px;height:20px}
+.brand h1{margin:0;font-size:18px;font-weight:600;line-height:1.2}
+.brand p{margin:0;font-size:13px;color:var(--muted);line-height:1.3;white-space:nowrap}
+@media (max-width:400px){.brand p{display:none}}
+.datenav{display:flex;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:999px}
+.datenav button{border:0;background:none;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;cursor:pointer;color:var(--soft)}
+.datenav button:hover:not(:disabled){background:var(--raise-2);color:var(--ink)}
+.datenav button:disabled{opacity:.3;cursor:default}
+.datenav span{font-size:14px;font-weight:500;min-width:84px;text-align:center;cursor:pointer}
+
+/* hero */
+.hero{position:relative;padding:var(--s6) var(--s5) var(--s5);border-radius:24px;background:var(--raise);
+  border:1px solid var(--line);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;z-index:-1;width:320px;height:320px;right:-120px;top:-160px;border-radius:50%;
+  background:radial-gradient(circle,rgba(196,245,96,.16),transparent 65%)}
+.hero h2{margin:0;font-size:16px;font-weight:500;color:var(--soft)}
+.spend{font-size:56px;font-weight:800;line-height:1;letter-spacing:-.03em;margin:var(--s2) 0 var(--s3);color:var(--lime);transition:color .4s}
+.spend.neg{color:var(--warn)}
+.status{margin:0;font-size:15px;color:var(--soft);text-wrap:pretty}
+.status b{color:var(--ink);font-weight:600}
+.trip{padding-top:44px;margin-top:var(--s4)}
+.lane{position:relative;height:10px;border-radius:999px;background:var(--raise-2)}
+.lane-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;
+  background:linear-gradient(90deg,var(--teal),var(--mint) 55%,var(--lime));transition:width 1.4s var(--ease)}
+.rider{position:absolute;bottom:14px;left:20px;width:40px;height:28px;color:var(--ink);transform:translateX(-50%);transition:left 1.4s var(--ease)}
+.rider svg{width:40px;height:28px;display:block}
+.rider.go svg{animation:bob .45s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-2px)}}
+.rider .pct{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);font-size:13px;font-weight:700;
+  background:var(--ink);color:#0a0d0b;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.flag{position:absolute;right:-2px;top:-14px;width:3px;height:24px;background:var(--soft);border-radius:2px}
+.flag::after{content:"";position:absolute;left:3px;top:0;width:14px;height:10px;
+  background:conic-gradient(var(--ink) 0 25%,var(--bg) 0 50%,var(--ink) 0 75%,var(--bg) 0) 0 0/7px 5px}
+.trip-meta{display:flex;justify-content:space-between;margin-top:var(--s3);font-size:13px;color:var(--muted)}
+.trip-meta b{color:var(--soft);font-weight:600}
+.setup{margin-top:var(--s5)}
+
+/* sections */
+.sec{margin-top:var(--s8)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 var(--s3)}
+.sec-h h3{margin:0;font-size:20px;font-weight:600;line-height:1.3}
+.sec-h span{font-size:13px;color:var(--muted)}
+.panel{background:var(--raise);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4)}
+
+/* logging */
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s1);padding:var(--s1);background:var(--bg);border-radius:var(--r-sm);position:relative}
+.seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - 12px)/4);border-radius:9px;background:var(--raise-2);
+  border:1px solid var(--line);transition:transform .35s var(--ease)}
+.seg button{position:relative;z-index:1;border:0;background:none;height:40px;border-radius:9px;font-size:15px;color:var(--muted);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;transition:color .2s}
+.seg button.on{color:var(--ink);font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.d-income{background:var(--c-income)} .d-credit{background:var(--c-credit)} .d-fuel{background:var(--c-fuel)} .d-other{background:var(--c-other)}
+.amount{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s3);padding:var(--s1) var(--s1) var(--s1) var(--s4);
+  background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);transition:border-color .2s}
+.amount:focus-within{border-color:rgba(196,245,96,.6)}
+.amount label{font-family:var(--f-fig);font-size:22px;font-weight:700;color:var(--muted)}
+.amount input{flex:1;min-width:0;height:48px;border:0;background:none;color:var(--ink);outline:none;
+  font-family:var(--f-fig);font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.amount input::placeholder{color:#68736b}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+.note-in{width:100%;margin-top:var(--s2)}
+.btn{border:0;height:48px;padding:0 var(--s5);border-radius:10px;background:var(--lime);color:#0a0d0b;font-weight:600;font-size:16px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);transition:transform .15s var(--ease),opacity .2s}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.sub{background:var(--raise-2);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.danger{background:none;color:var(--warn);border:1px solid rgba(255,122,133,.35);font-weight:500}
+.btn.wide{width:100%}
+.quick{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.quick button{display:flex;align-items:center;gap:6px;height:36px;padding:0 var(--s3);border-radius:999px;border:1px solid var(--line);
+  background:none;color:var(--soft);font-size:14px;cursor:pointer}
+.quick button:hover{border-color:var(--muted);color:var(--ink)}
+.list{list-style:none;margin:var(--s4) 0 0;padding:0}
+.list li{border-top:1px solid var(--line)}
+.list li button{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:52px;padding:0;border:0;background:none;text-align:left;cursor:pointer}
+.list li.new{animation:in .4s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+.list .nm{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .tm{font-size:13px;color:var(--muted);margin-left:var(--s2)}
+.list .memo{font-size:13px;color:var(--muted);margin-left:var(--s2)}
+.list .amt{font-size:16px;font-weight:700}
+.amt.in{color:var(--c-income)} .amt.out{color:var(--soft)}
+.list .chev{color:var(--muted);width:16px;height:16px}
+.empty{margin:var(--s4) 0 0;font-size:14px;color:var(--muted)}
+
+/* summary */
+.sum{margin:0}
+.sum div{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;font-size:15px;color:var(--soft)}
+.sum dt,.sum dd{margin:0}
+.sum dd{font-weight:700;color:var(--ink)}
+.sum .minus dd{color:var(--soft)}
+.sum .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:var(--s3);color:var(--ink);font-weight:500}
+.sum .tot dd{font-size:20px}
+.sum .final dd{color:var(--lime)}
+.sum .final.neg dd{color:var(--warn)}
+#commit{margin-top:var(--s4)}
+.hint{margin:var(--s2) 0 0;font-size:13px;color:var(--muted);text-align:center}
+
+/* month */
+.bars{display:flex;align-items:flex-end;gap:2px;height:72px;margin:var(--s2) 0 var(--s1)}
+.bars i{flex:1;min-height:2px;border-radius:2px 2px 0 0;background:var(--raise-2);transition:height .8s var(--ease)}
+.bars i.pos{background:rgba(62,224,160,.55)} .bars i.neg{background:rgba(255,122,133,.55)} .bars i.cur{background:var(--lime)}
+.bars-x{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)}
+.stats dt{font-size:13px;color:var(--muted)} .stats dd{margin:2px 0 0;font-size:18px;font-weight:700}
+
+/* goals */
+.goals{display:flex;flex-direction:column;gap:var(--s2)}
+.goal{display:block;width:100%;text-align:left;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4);cursor:pointer}
+.goal:hover{border-color:#334036}
+.goal-hd{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3)}
+.goal-nm{font-size:16px;font-weight:600}
+.per{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;margin-left:var(--s2);vertical-align:2px}
+.per.month{background:rgba(34,195,184,.14);color:#7fe9e0}
+.per.year{background:rgba(165,151,255,.16);color:#c9c0ff}
+.goal-amt{font-size:15px;color:var(--muted);white-space:nowrap}
+.goal-amt b{color:var(--ink);font-weight:700}
+.gbar{height:6px;border-radius:999px;background:var(--raise-2);margin:var(--s3) 0 var(--s2);overflow:hidden}
+.gbar i{display:block;height:100%;width:0;border-radius:999px;transition:width 1.3s var(--ease)}
+.goal.month .gbar i{background:var(--teal)} .goal.year .gbar i{background:var(--c-credit)}
+.goal.done .gbar i{background:var(--lime)}
+.goal-ft{font-size:13px;color:var(--muted)}
+.add-goal{display:flex;align-items:center;gap:var(--s2);width:100%;height:48px;padding:0 var(--s4);margin-top:var(--s2);
+  border:1px dashed var(--line);border-radius:var(--r);background:none;color:var(--soft);font-size:15px;cursor:pointer}
+.add-goal:hover{border-color:var(--muted);color:var(--ink)}
+
+/* fields */
+.field{width:100%;min-width:0;height:48px;padding:0 var(--s4);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);
+  color:var(--ink);font:inherit;font-size:16px;outline:none}
+.field:focus{border-color:rgba(196,245,96,.6)}
+.field::placeholder{color:var(--muted)}
+select.field{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238a958d' stroke-width='1.8'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 16px center}
+.lbl{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.form .full{grid-column:1/-1}
+
+/* settings */
+details.set{margin-top:var(--s8)}
+details.set summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--s2);height:48px;padding:0 var(--s4);
+  border:1px solid var(--line);border-radius:var(--r);color:var(--soft);font-size:15px}
+details.set summary::-webkit-details-marker{display:none}
+details.set[open] summary{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
+.set-body{border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);padding:var(--s2) var(--s4) var(--s4)}
+.set-body h4{margin:var(--s5) 0 var(--s2);font-size:15px;font-weight:600}
+.set-body h4:first-child{margin-top:var(--s2)}
+.set-body p{margin:var(--s2) 0 0;font-size:13px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.foot{margin-top:var(--s6);text-align:center;font-size:13px;color:var(--muted)}
+
+/* sheet (dialog) */
+dialog{width:min(440px,100vw);max-width:100vw;margin:auto auto 0;padding:var(--s5) var(--s4) calc(var(--s5) + env(safe-area-inset-bottom));
+  border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;background:var(--raise);color:var(--ink)}
+dialog[open]{animation:up .35s var(--ease)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+@media (min-width:600px){dialog{margin:auto;border-radius:24px;border-bottom:1px solid var(--line)}}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s4)}
+.sheet-h h3{margin:0;font-size:20px;font-weight:600}
+.close{width:40px;height:40px;border:0;background:var(--raise-2);border-radius:999px;display:grid;place-items:center;cursor:pointer;color:var(--soft)}
+.sheet-actions{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s5)}
+.sheet-actions .btn.danger{margin-top:var(--s4)}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2)}
+.types label{display:flex;flex-direction:column;align-items:center;gap:6px;padding:var(--s3) 0;border:1px solid var(--line);border-radius:var(--r-sm);font-size:14px;cursor:pointer;color:var(--soft)}
+.types input{position:absolute;opacity:0;pointer-events:none}
+.types label:has(input:checked){border-color:var(--lime);color:var(--ink);background:var(--raise-2)}
+.types label:has(input:focus-visible){outline:2px solid var(--lime);outline-offset:2px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(var(--s5) + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:20;
+  display:flex;align-items:center;gap:var(--s4);padding:var(--s2) var(--s2) var(--s2) var(--s4);min-height:48px;width:max-content;max-width:calc(100vw - 32px);
+  background:var(--ink);color:#0a0d0b;border-radius:14px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .3s var(--ease),opacity .3s}
+.toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast button{border:0;background:#0a0d0b;color:var(--lime);height:36px;padding:0 var(--s3);border-radius:10px;font-weight:600;cursor:pointer}
+.toast button:empty{display:none}
+
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="scooter" viewBox="0 0 40 28">
+    <g fill="currentColor"><path d="M2 18a7 7 0 0 1 7-7h10v3.5L15 18z"/><rect x="12" y="18" width="14" height="3" rx="1.5"/><rect x="6" y="7.5" width="11" height="3" rx="1.5"/></g>
+    <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="8" cy="22" r="4"/><circle cx="32" cy="22" r="4"/><path d="M25 20L29.5 5"/><path d="M27 5h6"/><path d="M27 13c3 1 5 3 5.5 5"/></g></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><svg><use href="#scooter"/></svg></div>
+      <div><h1>จดดี</h1><p>รายได้ไรเดอร์ เก็บตามเป้า</p></div>
+    </div>
+    <nav class="datenav" aria-label="เลือกวัน">
+      <button id="prev" aria-label="วันก่อนหน้า"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span id="dateLabel" aria-live="polite" title="กลับไปวันนี้"></span>
+      <button id="next" aria-label="วันถัดไป"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </nav>
+  </header>
+
+  <section class="hero" aria-labelledby="h-spend">
+    <h2 id="h-spend">ใช้ได้วันนี้</h2>
+    <div class="spend fig" id="spendable">฿0</div>
+    <p class="status" id="status"></p>
+    <div class="trip" id="trip">
+      <div class="lane">
+        <div class="lane-fill" id="laneFill"></div>
+        <div class="rider" id="rider"><span class="pct fig" id="pct">0%</span><svg><use href="#scooter"/></svg></div>
+        <div class="flag" aria-hidden="true"></div>
+      </div>
+      <div class="trip-meta"><span>กำไร <b class="fig" id="netMeta">฿0</b></span><span>เป้าเก็บวันนี้ <b class="fig" id="needMeta">฿0</b></span></div>
+    </div>
+    <button class="btn wide setup" id="setupGoal" hidden>ตั้งเป้าเก็บเงินอันแรก</button>
+  </section>
+
+  <section class="sec" aria-labelledby="h-log">
+    <div class="sec-h"><h3 id="h-log">บันทึกรายการ</h3><span id="countLbl"></span></div>
+    <div class="panel">
+      <div class="seg" id="seg" role="tablist" aria-label="ประเภทรายการ">
+        <div class="thumb" id="thumb"></div>
+        <button role="tab" data-t="income"><i class="dot d-income"></i>รายได้</button>
+        <button role="tab" data-t="credit"><i class="dot d-credit"></i>เครดิต</button>
+        <button role="tab" data-t="fuel"><i class="dot d-fuel"></i>น้ำมัน</button>
+        <button role="tab" data-t="other"><i class="dot d-other"></i>อื่นๆ</button>
+      </div>
+      <form class="amount" id="addForm">
+        <label for="amount">฿</label>
+        <input id="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="0" required enterkeyhint="done">
+        <button class="btn">เพิ่ม</button>
+      </form>
+      <div class="quick" id="quick"></div>
+      <ul class="list" id="list"></ul>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-sum">
+    <div class="sec-h"><h3 id="h-sum">สรุปวันนี้</h3></div>
+    <div class="panel">
+      <dl class="sum">
+        <div><dt>รายได้</dt><dd class="fig" id="bIncome"></dd></div>
+        <div class="minus"><dt>ต้นทุนวิ่ง</dt><dd class="fig" id="bCost"></dd></div>
+        <div class="tot"><dt>กำไรสุทธิ</dt><dd class="fig" id="bNet"></dd></div>
+        <div class="minus"><dt>กันไว้เก็บตามเป้า</dt><dd class="fig" id="bSave"></dd></div>
+        <div class="tot final" id="finalRow"><dt>ใช้ได้วันนี้</dt><dd class="fig" id="bSpend"></dd></div>
+      </dl>
+      <button class="btn sub wide" id="commit"></button>
+      <p class="hint" id="commitHint">กดตอนเลิกวิ่ง เพื่อนับเงินที่กันไว้เข้าเป้าจริง</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-month">
+    <div class="sec-h"><h3 id="h-month">เดือนนี้</h3><span id="monthLbl"></span></div>
+    <div class="panel">
+      <div class="bars" id="bars" aria-hidden="true"></div>
+      <div class="bars-x"><span>1</span><span id="lastDay"></span></div>
+      <dl class="stats">
+        <div><dt>กำไรรวม</dt><dd class="fig" id="mNet"></dd></div>
+        <div><dt>เก็บเข้าเป้า</dt><dd class="fig" id="mSaved"></dd></div>
+        <div><dt>วันที่วิ่ง</dt><dd class="fig" id="mDays"></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-goal">
+    <div class="sec-h"><h3 id="h-goal">เป้าหมายเก็บเงิน</h3><span id="goalCount"></span></div>
+    <div class="goals" id="goals"></div>
+    <button class="add-goal" id="addGoal"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มเป้าหมาย</button>
+  </section>
+
+  <details class="set" id="settings">
+    <summary><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>ตั้งค่าและสำรองข้อมูล</summary>
+    <div class="set-body">
+      <h4>ปุ่มลัดค่าใช้จ่ายประจำ</h4>
+      <div class="row2">
+        <div><label class="lbl" for="pCredit">เติมเครดิต</label><input class="field fig" id="pCredit" type="number" min="0" inputmode="decimal" placeholder="฿"></div>
+        <div><label class="lbl" for="pFuel">ค่าน้ำมัน</label><input class="field fig" id="pFuel" type="number" min="0" inputmode="decimal" placeholder="฿"></div>
+      </div>
+      <button class="btn sub wide" id="savePresets" style="margin-top:var(--s2)">บันทึกปุ่มลัด</button>
+
+      <h4>สำรองข้อมูล</h4>
+      <div class="row2">
+        <button class="btn sub" id="exportBtn">ดาวน์โหลดไฟล์สำรอง</button>
+        <button class="btn sub" id="importBtn">นำเข้าไฟล์สำรอง</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <p id="backupNote">ข้อมูลเก็บในมือถือเครื่องนี้เท่านั้น ควรดาวน์โหลดไฟล์สำรองเก็บไว้เป็นระยะ</p>
+
+      <h4>ติดตั้งลงหน้าจอ</h4>
+      <p>iPhone: เปิดใน Safari กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม" · Android: เปิดใน Chrome กดเมนู ⋮ แล้วเลือก "ติดตั้งแอป"</p>
+    </div>
+  </details>
+
+  <p class="foot" id="foot">จดดี · ข้อมูลอยู่ในเครื่องคุณเท่านั้น</p>
+</div>
+
+<!-- entry sheet -->
+<dialog id="entrySheet" aria-labelledby="eTitle">
+  <form method="dialog" id="entryForm">
+    <div class="sheet-h"><h3 id="eTitle">แก้ไขรายการ</h3><button type="button" class="close" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="types" id="eTypes">
+      <label><input type="radio" name="t" value="income"><i class="dot d-income"></i>รายได้</label>
+      <label><input type="radio" name="t" value="credit"><i class="dot d-credit"></i>เครดิต</label>
+      <label><input type="radio" name="t" value="fuel"><i class="dot d-fuel"></i>น้ำมัน</label>
+      <label><input type="radio" name="t" value="other"><i class="dot d-other"></i>อื่นๆ</label>
+    </div>
+    <div class="form" style="margin-top:var(--s4)">
+      <div class="full"><label class="lbl" for="eAmt">จำนวนเงิน (บาท)</label><input class="field fig" id="eAmt" type="number" min="0" step="any" inputmode="decimal" required></div>
+      <div class="full"><label class="lbl" for="eMemo">โน้ต (ไม่ใส่ก็ได้)</label><input class="field" id="eMemo" maxlength="40" placeholder="เช่น รอบส่งอาหาร, ปั๊ม ปตท."></div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn wide" value="save">บันทึก</button>
+      <button type="button" class="btn danger wide" id="eDelete">ลบรายการนี้</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- goal sheet -->
+<dialog id="goalSheet" aria-labelledby="gTitle">
+  <form method="dialog" id="goalForm">
+    <div class="sheet-h"><h3 id="gTitle">เป้าหมายใหม่</h3><button type="button" class="close" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="form">
+      <div class="full"><label class="lbl" for="gName">ชื่อเป้า</label><input class="field" id="gName" maxlength="40" placeholder="เช่น ค่างวดรถ, เงินสำรอง" required></div>
+      <div><label class="lbl" for="gAmt">ยอดที่ต้องเก็บ (บาท)</label><input class="field fig" id="gAmt" type="number" min="1" step="any" inputmode="decimal" required></div>
+      <div><label class="lbl" for="gPeriod">ต้องครบภายใน</label><select class="field" id="gPeriod"><option value="month">ทุกเดือน</option><option value="year">ทุกปี</option></select></div>
+      <p class="full" id="gPreview" style="margin:0;font-size:14px;color:var(--soft)"></p>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn wide" value="save">บันทึกเป้าหมาย</button>
+      <button type="button" class="btn danger wide" id="gDelete" hidden>ลบเป้าหมายนี้</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn"></button></div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ---------- storage ---------- */
+const KEY='joddee-v1';
+const blank=()=>({v:1,days:{},goals:[],committed:{},presets:{credit:0,fuel:0}});
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.days?s:null}catch(e){return null}}
+let storageOk=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;toast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม')}}
+let S=load()||blank();
+navigator.storage?.persist?.().catch(()=>{});
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const fmt=n=>{const r=Math.round(Math.abs(n));return(n<0&&r?'−':'')+'฿'+r.toLocaleString('th-TH')};
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NAME={income:'รายได้',credit:'เติมเครดิต',fuel:'ค่าน้ำมัน',other:'อื่นๆ'};
+const ORDER=['income','credit','fuel','other'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let cur=new Date(); let tab='income'; let newId=null;
+
+/* ---------- money math ---------- */
+function periodKey(g,d){return g.period==='month'?iso(d).slice(0,7):iso(d).slice(0,4)}
+function daysLeft(g,d){
+  const end=g.period==='month'?new Date(d.getFullYear(),d.getMonth()+1,0):new Date(d.getFullYear(),11,31);
+  return Math.round((end-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)+1;
+}
+function savedIn(g,d,beforeToday){const pk=periodKey(g,d),t=iso(d);let s=0;
+  for(const[k,v]of Object.entries(g.saved||{}))if(k.startsWith(pk)&&(!beforeToday||k<t))s+=v;return s}
+function dailyNeed(g,d){return Math.max(0,(g.amount-savedIn(g,d,true))/daysLeft(g,d))}
+function dayTotals(key){
+  const items=S.days[key]||[];let inc=0,cost=0;
+  for(const i of items){if(i.t==='income')inc+=i.amt;else cost+=i.amt}
+  return{items,inc,cost,net:inc-cost};
+}
+
+/* ---------- render ---------- */
+function render(){
+  const d=cur,key=iso(d),today=iso(new Date());
+  const {items,inc,cost,net}=dayTotals(key);
+  const need=S.goals.reduce((a,g)=>a+dailyNeed(g,d),0);
+  const saveAmt=Math.min(Math.max(net,0),need),spend=net-need;
+  const pct=need>0?Math.max(0,net/need):(net>0?1:0),p=Math.min(pct,1);
+  const hasGoals=S.goals.length>0;
+
+  $('dateLabel').textContent=key===today?'วันนี้':d.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'});
+  $('next').disabled=key>=today;
+  $('h-spend').textContent=key===today?'ใช้ได้วันนี้':'ใช้ได้วันนั้น';
+
+  /* hero */
+  animateNum('spendable',spend);
+  $('spendable').classList.toggle('neg',spend<0);
+  $('status').innerHTML=!hasGoals
+    ? 'ยังไม่มีเป้าเก็บเงิน ตอนนี้กำไรทั้งหมดถือว่าใช้ได้'
+    : spend<0 ? `ยังขาดอีก <b class="fig">${fmt(-spend)}</b> ถึงจะครบเป้าเก็บ${key===today?'วันนี้':''}`
+    : `ครบเป้าเก็บแล้ว ส่วนที่เหลือใช้ได้เต็มที่`;
+  $('trip').hidden=!hasGoals; $('setupGoal').hidden=hasGoals;
+  $('laneFill').style.width=(p*100)+'%';
+  $('rider').style.left=`clamp(20px, ${p*100}%, calc(100% - 20px))`;
+  $('rider').classList.toggle('go',p>0&&p<1);
+  animateNum('pct',Math.round(pct*100),v=>v+'%');
+  $('netMeta').textContent=fmt(net); $('needMeta').textContent=fmt(need);
+  if(hasGoals&&pct>=1&&need>0){if(render.ready&&!(render.c??={})[key]){render.c[key]=1;confetti()}}
+
+  /* logging */
+  $('thumb').style.transform=`translateX(calc(${ORDER.indexOf(tab)} * (100% + 4px)))`;
+  document.querySelectorAll('#seg button').forEach(b=>{const on=b.dataset.t===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  const q=$('quick');q.innerHTML='';
+  for(const t of ['credit','fuel'])if(S.presets[t]){const b=document.createElement('button');b.type='button';
+    b.innerHTML=`<i class="dot d-${t}"></i>${NAME[t]} <span class="fig">${fmt(S.presets[t])}</span>`;b.onclick=()=>addEntry(t,S.presets[t]);q.append(b)}
+  if(!S.presets.credit&&!S.presets.fuel){const b=document.createElement('button');b.type='button';b.textContent='+ ตั้งปุ่มลัดค่าเครดิต/น้ำมัน';
+    b.onclick=()=>{$('settings').open=true;$('pCredit').focus()};q.append(b)}
+
+  $('countLbl').textContent=items.length?`${items.length} รายการ`:'';
+  const list=$('list');list.innerHTML='';
+  if(!items.length)list.innerHTML=`<li class="empty" style="border:0">ยังไม่มีรายการ${key===today?' เริ่มจากกรอกรายได้รอบแรก':''}</li>`;
+  [...items].sort((a,b)=>b.ts-a.ts).forEach(i=>{
+    const li=document.createElement('li');if(i.id===newId)li.className='new';
+    const tm=new Date(i.ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+    li.innerHTML=`<button type="button" aria-label="แก้ไข ${NAME[i.t]} ${fmt(i.amt)}"><i class="dot d-${i.t}"></i>
+      <span class="nm">${NAME[i.t]}<span class="tm fig">${tm}</span>${i.memo?`<span class="memo">${esc(i.memo)}</span>`:''}</span>
+      <span class="amt fig ${i.t==='income'?'in':'out'}">${i.t==='income'?'+':'−'}${fmt(i.amt)}</span><svg class="chev"><use href="#chev"/></svg></button>`;
+    li.firstChild.onclick=()=>openEntry(i.id);
+    list.append(li);
+  });
+  newId=null;
+
+  /* summary */
+  $('bIncome').textContent=fmt(inc);$('bCost').textContent=fmt(-cost);$('bNet').textContent=fmt(net);
+  $('bSave').textContent=fmt(-need);$('bSpend').textContent=fmt(spend);
+  $('finalRow').classList.toggle('neg',spend<0);
+  const committed=S.committed[key],cb=$('commit');
+  cb.hidden=!hasGoals; $('commitHint').hidden=!hasGoals||!!committed;
+  cb.textContent=committed?`เก็บเข้าเป้าแล้ว ${fmt(committed)} · แตะเพื่อยกเลิก`:`เก็บเงินวันนี้เข้าเป้า ${fmt(saveAmt)}`;
+  cb.disabled=!committed&&saveAmt<=0;
+
+  renderMonth(d);
+  renderGoals(d);
+  $('pCredit').value=S.presets.credit||'';$('pFuel').value=S.presets.fuel||'';
+  render.ready=true;
+}
+
+function renderMonth(d){
+  const y=d.getFullYear(),m=d.getMonth(),last=new Date(y,m+1,0).getDate(),sel=iso(d);
+  $('monthLbl').textContent=d.toLocaleDateString('th-TH',{month:'long',year:'numeric'});
+  $('lastDay').textContent=last;
+  let tot=0,saved=0,days=0,max=1;const nets=[];
+  for(let i=1;i<=last;i++){const k=iso(new Date(y,m,i)),t=dayTotals(k);nets.push([k,t]);
+    if(t.items.length){days++;tot+=t.net}saved+=S.committed[k]||0;max=Math.max(max,Math.abs(t.net))}
+  const bars=$('bars');bars.innerHTML='';
+  nets.forEach(([k,t])=>{const i=document.createElement('i');
+    i.style.height=t.items.length?Math.max(4,Math.abs(t.net)/max*100)+'%':'2px';
+    if(k===sel)i.className='cur';else if(t.items.length)i.className=t.net>=0?'pos':'neg';
+    i.title=`${+k.slice(8)} · ${fmt(t.net)}`;bars.append(i)});
+  $('mNet').textContent=fmt(tot);$('mSaved').textContent=fmt(saved);$('mDays').textContent=days+' วัน';
+}
+
+function renderGoals(d){
+  $('goalCount').textContent=S.goals.length?`${S.goals.length} เป้า`:'';
+  const gl=$('goals');gl.innerHTML='';
+  S.goals.forEach(g=>{
+    const tot=savedIn(g,d,false),gp=Math.min(1,tot/g.amount),done=tot>=g.amount;
+    const el=document.createElement('button');el.type='button';el.className='goal '+g.period+(done?' done':'');
+    el.innerHTML=`<div class="goal-hd"><span class="goal-nm">${esc(g.name)}<span class="per ${g.period}">${g.period==='month'?'รายเดือน':'รายปี'}</span></span>
+      <span class="goal-amt fig"><b>${fmt(tot)}</b> / ${fmt(g.amount)}</span></div>
+      <div class="gbar"><i></i></div>
+      <div class="goal-ft">${done?'ครบแล้วสำหรับ'+(g.period==='month'?'เดือนนี้':'ปีนี้'):`วันละ <span class="fig">${fmt(dailyNeed(g,d))}</span> · เหลือ ${daysLeft(g,d)} วัน`}</div>`;
+    el.onclick=()=>openGoal(g.id);
+    gl.append(el);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelector('.gbar i').style.width=(gp*100)+'%'));
+  });
+}
+
+/* ---------- actions ---------- */
+function stamp(){const now=new Date(),d=new Date(cur);d.setHours(now.getHours(),now.getMinutes(),now.getSeconds());return d.getTime()}
+function addEntry(t,amt){
+  const e={id:uid(),t,amt:+amt,ts:stamp()};(S.days[iso(cur)]??=[]).push(e);newId=e.id;save();render();
+  toast(`เพิ่ม${NAME[t]} ${fmt(amt)}`,'เลิกทำ',()=>{const k=iso(cur);S.days[k]=(S.days[k]||[]).filter(x=>x.id!==e.id);save();render()});
+}
+function commitToday(){
+  const d=cur,key=iso(d);
+  if(S.committed[key]){S.goals.forEach(g=>{if(g.saved)delete g.saved[key]});delete S.committed[key];save();render();return}
+  let pool=Math.max(0,dayTotals(key).net),total=0;
+  S.goals.forEach(g=>{const n=Math.min(pool,dailyNeed(g,d));if(n>0){(g.saved??={})[key]=n;pool-=n;total+=n}});
+  S.committed[key]=total;save();render();toast(`เก็บเข้าเป้าแล้ว ${fmt(total)}`);
+}
+
+/* entry sheet */
+let editing=null;
+function openEntry(id){
+  const key=iso(cur),e=(S.days[key]||[]).find(x=>x.id===id);if(!e)return;editing=e;
+  $('entryForm').querySelector(`input[value="${e.t}"]`).checked=true;
+  $('eAmt').value=e.amt;$('eMemo').value=e.memo||'';
+  $('entrySheet').showModal();
+}
+$('entryForm').addEventListener('submit',ev=>{
+  if(ev.submitter?.value!=='save'||!editing)return;
+  const v=+$('eAmt').value;if(!(v>0)){ev.preventDefault();$('eAmt').focus();return}
+  editing.t=$('entryForm').querySelector('input[name=t]:checked').value;editing.amt=v;
+  const memo=$('eMemo').value.trim();if(memo)editing.memo=memo;else delete editing.memo;
+  save();render();toast('แก้ไขแล้ว');editing=null;
+});
+$('eDelete').onclick=()=>{
+  const key=iso(cur),list=S.days[key]||[],idx=list.indexOf(editing);if(idx<0)return;
+  const [gone]=list.splice(idx,1);save();$('entrySheet').close();render();
+  toast(`ลบ${NAME[gone.t]} ${fmt(gone.amt)}`,'เลิกทำ',()=>{(S.days[key]??=[]).splice(idx,0,gone);save();render()});editing=null;
+};
+
+/* goal sheet */
+let editingGoal=null;
+function openGoal(id){
+  editingGoal=S.goals.find(g=>g.id===id)||null;
+  $('gTitle').textContent=editingGoal?'แก้ไขเป้าหมาย':'เป้าหมายใหม่';
+  $('gName').value=editingGoal?.name||'';$('gAmt').value=editingGoal?.amount||'';$('gPeriod').value=editingGoal?.period||'month';
+  $('gDelete').hidden=!editingGoal;goalPreview();$('goalSheet').showModal();
+  if(!editingGoal)setTimeout(()=>$('gName').focus(),50);
+}
+function goalPreview(){
+  const amt=+$('gAmt').value,period=$('gPeriod').value;
+  if(!(amt>0)){$('gPreview').textContent='';return}
+  const g={amount:amt,period,saved:editingGoal?.saved||{}};
+  $('gPreview').innerHTML=`ต้องเก็บประมาณ <b class="fig">${fmt(dailyNeed(g,new Date()))}</b> ต่อวัน จากวันนี้ถึงสิ้น${period==='month'?'เดือน':'ปี'}`;
+}
+$('gAmt').oninput=goalPreview;$('gPeriod').onchange=goalPreview;
+$('goalForm').addEventListener('submit',ev=>{
+  if(ev.submitter?.value!=='save')return;
+  const name=$('gName').value.trim(),amount=+$('gAmt').value;
+  if(!name||!(amount>0)){ev.preventDefault();(name?$('gAmt'):$('gName')).focus();return}
+  if(editingGoal)Object.assign(editingGoal,{name,amount,period:$('gPeriod').value});
+  else S.goals.push({id:uid(),name,amount,period:$('gPeriod').value,saved:{}});
+  save();render();toast(editingGoal?'แก้ไขเป้าหมายแล้ว':'เพิ่มเป้าหมายแล้ว');editingGoal=null;
+});
+$('gDelete').onclick=()=>{
+  const g=editingGoal,idx=S.goals.indexOf(g);if(idx<0)return;
+  if(!confirm(`ลบเป้า "${g.name}"? ยอดที่เก็บไว้ในเป้านี้จะหายไปด้วย`))return;
+  S.goals.splice(idx,1);save();$('goalSheet').close();render();
+  toast(`ลบเป้า ${g.name}`,'เลิกทำ',()=>{S.goals.splice(idx,0,g);save();render()});editingGoal=null;
+};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(dl=>dl.addEventListener('click',e=>{if(e.target===dl)dl.close()}));
+
+/* backup */
+$('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`joddee-backup-${iso(new Date())}.json`;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  S.lastBackup=Date.now();save();renderBackupNote();toast('ดาวน์โหลดไฟล์สำรองแล้ว');
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const data=JSON.parse(await f.text());
+    if(!data||typeof data.days!=='object'||!Array.isArray(data.goals))throw new Error('bad');
+    if(!confirm('นำเข้าไฟล์นี้? ข้อมูลปัจจุบันในเครื่องจะถูกแทนที่ทั้งหมด'))return;
+    const prevS=S;S=Object.assign(blank(),data);save();render();renderBackupNote();
+    toast('นำเข้าข้อมูลแล้ว','เลิกทำ',()=>{S=prevS;save();render();renderBackupNote()});
+  }catch(err){toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของจดดี')}
+};
+function renderBackupNote(){
+  const t=S.lastBackup;$('backupNote').textContent='ข้อมูลเก็บในมือถือเครื่องนี้เท่านั้น ควรดาวน์โหลดไฟล์สำรองเก็บไว้เป็นระยะ'+
+    (t?` · สำรองล่าสุด ${new Date(t).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}`:' · ยังไม่เคยสำรอง');
+}
+
+/* toast */
+let toastTimer;
+function toast(msg,action,fn){
+  $('toastMsg').textContent=msg;const b=$('toastBtn');b.textContent=action||'';
+  b.onclick=()=>{fn?.();hide()};const t=$('toast');t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(hide,action?5000:2200);
+  function hide(){t.classList.remove('show')}
+}
+
+/* motion */
+const prev={};
+function animateNum(id,to,f=fmt){
+  const el=$(id),from=prev[id]??0;prev[id]=to;
+  if(reduced()||!render.ready&&from===to){el.textContent=f(to);return}
+  const t0=performance.now(),dur=900;
+  (function step(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,4);el.textContent=f(k<1?Math.round(from+(to-from)*e):to);if(k<1)requestAnimationFrame(step)})(t0);
+}
+function confetti(){
+  if(reduced())return;
+  const c=$('confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#c4f560','#3ee0a0','#22c3b8','#a597ff','#ffbe55'];
+  const ps=Array.from({length:120},()=>({x:innerWidth/2,y:innerHeight/4,vx:(Math.random()-.5)*13,vy:Math.random()*-11-3,c:cols[Math.random()*5|0],r:Math.random()*6+3,a:Math.random()*6}));
+  let f=0;(function loop(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++f<120)requestAnimationFrame(loop);else x.clearRect(0,0,c.width,c.height)})();
+}
+
+/* wiring */
+$('seg').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(t){tab=t;render();$('amount').focus()}};
+$('addForm').onsubmit=e=>{e.preventDefault();const v=+$('amount').value;if(v>0){addEntry(tab,v);$('amount').value='';$('amount').blur()}};
+$('savePresets').onclick=()=>{S.presets={credit:+$('pCredit').value||0,fuel:+$('pFuel').value||0};save();render();toast('บันทึกปุ่มลัดแล้ว')};
+$('commit').onclick=commitToday;
+$('addGoal').onclick=()=>openGoal(null);
+$('setupGoal').onclick=()=>openGoal(null);
+$('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render()};
+$('next').onclick=()=>{if(iso(cur)<iso(new Date())){cur.setDate(cur.getDate()+1);render()}};
+$('dateLabel').onclick=()=>{cur=new Date();render()};
+// roll over to the new day if the app stays open past midnight
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=iso(new Date());if(render.lastToday&&render.lastToday!==t&&iso(cur)===render.lastToday)cur=new Date();render.lastToday=t;render()}});
+render.lastToday=iso(new Date());
+renderBackupNote();
+render();
+
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# keep the repo to the app itself
+spike/
+.impeccable/
+.claude/
+.DS_Store
