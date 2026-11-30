@@ -1,7 +1,7 @@
 // จดดี service worker: app shell works offline; fonts and supabase-js cached after first load.
 // Supabase API calls are never cached.
-const CACHE = 'joddee-v2';
-const SHELL = ['./', 'index.html', 'sync.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'joddee-v3';
+const SHELL = ['./', 'index.html', 'goals.js', 'sync.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -31,12 +31,12 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // sync.js holds the Supabase settings: network first so a changed key arrives, cache when offline.
-  if (url.origin === location.origin && url.pathname.endsWith('/sync.js')) {
+  // App scripts (goals.js, sync.js): network first so fixes and key changes arrive, cache when offline.
+  if (url.origin === location.origin && url.pathname.endsWith('.js') && !url.pathname.endsWith('/sw.js')) {
     e.respondWith(
       fetch(req)
-        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('sync.js', copy)); } return res; })
-        .catch(() => caches.match('sync.js'))
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
+        .catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }

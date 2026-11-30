@@ -22,19 +22,21 @@ Success: the rider stops dipping into money meant for goals, because the daily s
 
 ## Positioning
 
-Not a general budgeting app. It is built around a rider's day: income arrives trip by trip, costs are Grab wallet credit top-ups and fuel, and savings goals (monthly and yearly) are converted into a per-day amount that comes off the top before anything is "spendable".
+Not a general budgeting app. It is built around a rider's day: income arrives trip by trip, costs are fuel and other expenses, and savings goals (monthly, yearly, or a set number of months) are converted into a per-day amount that comes off the top before anything is "spendable".
 
 ## Operating Context
 
 - Used on a phone, in Thai, often outdoors and between jobs; entries must be fast (one number + one tap).
-- Daily costs: Grab credit top-up (เติมเครดิต), fuel (ค่าน้ำมัน), other. Typical amounts repeat daily, so presets/shortcuts matter.
-- Goals are either monthly (e.g. bike installment) or yearly (e.g. emergency fund). Daily amount = remaining ÷ days left in the period (current rule, provisional).
+- Daily costs: fuel (ค่าน้ำมัน), other. Typical amounts repeat daily, so presets/shortcuts matter.
+- Grab wallet credit (เครดิต) is **not** a cost: it works like a job deposit. Grab deducts the order amount when the rider accepts a cash job and the rider collects the same amount from the customer. The app does not track credit at all (removed 2026-11-30 at the owner's request).
+- Goals are monthly (e.g. bike installment), yearly (e.g. emergency fund), or a set number of months from when the goal is created, either one-time (e.g. a new phone in 6 months) or repeating every N months (e.g. insurance every 3 months). Daily amount = remaining ÷ days left in the current round (current rule, provisional).
+- Today's summary lists how much to transfer into each savings pot, filled in goal order up to the day's profit.
 - Daily spendable = income − riding costs − today's goal set-aside.
 
 ## Capabilities and Constraints
 
-- Record income / credit / fuel / other per day; browse previous days.
-- Goals with monthly or yearly period; commit today's set-aside into goals.
+- Record income / fuel / other per day; browse previous days.
+- Goals with monthly, yearly or N-month (one-time or repeating) periods; see per-pot transfer amounts; commit today's set-aside into goals.
 - Daily progress visual with animation (user requested explicitly).
 - Data is device-local; clearing browser data loses it (accepted for now).
 - Open: whether "spendable" should ever be smoothed across the month instead of per-day; export/backup.

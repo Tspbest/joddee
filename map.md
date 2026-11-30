@@ -9,11 +9,12 @@
 
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `index.html` | **แอปเกือบทั้งหมดอยู่ที่นี่** (~770 บรรทัด): CSS + HTML + JS |
+| `index.html` | **แอปเกือบทั้งหมดอยู่ที่นี่** (~817 บรรทัด): CSS + HTML + JS |
+| `goals.js` | **สูตรเป้าหมายเก็บเงิน** (`window.JGoals`): รอบของเป้า, เงินต่อวัน, แบ่งกำไรเข้ากองเงินเก็บ |
 | `sync.js` | Login + ซิงก์กับ Supabase (`window.JSync`) **ใส่ `SUPABASE_URL` / `SUPABASE_ANON_KEY` ที่บรรทัด ~31** |
 | `supabase/schema.sql` | ตาราง `user_data` + Row Level Security ให้รันใน Supabase SQL Editor |
-| `tests/sync.test.cjs` | เทสฟังก์ชันล้วนใน `sync.js` รันด้วย `node --test tests/` |
-| `sw.js` | Service worker: cache แอปไว้ใช้ออฟไลน์ (`CACHE='joddee-v2'`) หน้าเว็บกับ `sync.js` ใช้ network ก่อน, ฟอนต์/CDN/ไฟล์อื่นใช้ cache ก่อน, ไม่ cache `*.supabase.co` |
+| `tests/` | `goals.test.cjs` (สูตรเป้า), `sync.test.cjs` (ซิงก์) รันด้วย `node --test tests/` |
+| `sw.js` | Service worker: cache แอปไว้ใช้ออฟไลน์ (`CACHE='joddee-v3'`) หน้าเว็บกับไฟล์ `.js` ของแอปใช้ network ก่อน, ฟอนต์/CDN/ไฟล์อื่นใช้ cache ก่อน, ไม่ cache `*.supabase.co` |
 | `manifest.webmanifest` | ข้อมูล PWA (ชื่อ สี ไอคอน) |
 | `icon.svg`, `icon-180/192/512.png` | ไอคอนแอป |
 | `PRODUCT.md` | ผู้ใช้คือใคร ปัญหาอะไร หลักการออกแบบ **อ่านก่อนตัดสินใจเรื่อง UX หรือสูตรเงิน** |
@@ -23,7 +24,7 @@
 
 ## `index.html` แบ่งเป็น 3 ส่วน
 
-### 1. CSS (`<style>` บรรทัด ~18–231)
+### 1. CSS (`<style>` บรรทัด ~18–239)
 
 | บรรทัด | ส่วน | หา |
 |---|---|---|
@@ -32,56 +33,67 @@
 | 45–57 | หัวแอป + ปุ่มเลื่อนวัน | `/* header */` |
 | 59–84 | Hero: ตัวเลข "ใช้ได้วันนี้" + แถบมอเตอร์ไซค์วิ่ง | `/* hero */` |
 | 86–91 | กรอบ section / panel | `/* sections */` |
-| 93–134 | บันทึกรายการ: แท็บประเภท ช่องเงิน ปุ่มลัด รายการ ปุ่ม `.btn` | `/* logging */` |
-| 136–147 | สรุปวันนี้ | `/* summary */` |
-| 149–155 | กราฟแท่งรายเดือน | `/* month */` |
-| 157–175 | การ์ดเป้าหมาย | `/* goals */` |
-| 177–186 | ช่องกรอก `.field`, `.lbl`, `.form`, `.full` | `/* fields */` |
-| 188–201 | ตั้งค่า (รวม `#acctMsg`) + footer | `/* settings */` |
-| 203–219 | Bottom sheet (`<dialog>`) | `/* sheet (dialog) */` |
-| 221–230 | Toast + reduced-motion | `/* toast */` |
+| 93–134 | บันทึกรายการ: แท็บประเภท (3 แท็บ) ช่องเงิน ปุ่มลัด รายการ ปุ่ม `.btn` | `/* logging */` |
+| 136–154 | สรุปวันนี้ + รายการโอนเข้ากอง `.xfer` | `/* summary */` |
+| 156–162 | กราฟแท่งรายเดือน | `/* month */` |
+| 164–183 | การ์ดเป้าหมาย (`.per.month/.year/.span`) | `/* goals */` |
+| 185–194 | ช่องกรอก `.field`, `.lbl`, `.form`, `.full` | `/* fields */` |
+| 196–209 | ตั้งค่า (รวม `#acctMsg`), `.row2` + footer | `/* settings */` |
+| 211–227 | Bottom sheet (`<dialog>`) | `/* sheet (dialog) */` |
+| 229–238 | Toast + reduced-motion | `/* toast */` |
 
-สีประเภทรายการ: `--c-income` เขียว, `--c-credit` ม่วง, `--c-fuel` ส้ม, `--c-other` แดง
+สีประเภทรายการ: `--c-income` เขียว, `--c-fuel` ส้ม, `--c-other` แดง · สีเป้า: เดือน `--teal`, ปี `--violet`, กำหนดเดือน `--c-fuel`
 
-### 2. HTML (บรรทัด ~233–416)
+### 2. HTML (บรรทัด ~241–424)
 
 | บรรทัด | ส่วนบนหน้าจอ | id สำคัญ |
 |---|---|---|
-| 234–240 | SVG symbol (มอเตอร์ไซค์, ลูกศร) | `#scooter`, `#chev` |
-| 243–253 | หัวแอป + เลือกวัน | `prev`, `next`, `dateLabel` |
-| 255–268 | Hero "ใช้ได้วันนี้" | `spendable`, `status`, `laneFill`, `rider`, `pct`, `netMeta`, `needMeta`, `setupGoal` |
-| 270–288 | บันทึกรายการ | `seg` (แท็บ `data-t`), `addForm`, `amount`, `quick`, `list`, `countLbl` |
-| 290–303 | สรุปวันนี้ | `bIncome`, `bCost`, `bNet`, `bSave`, `bSpend`, `commit`, `commitHint` |
-| 305–316 | เดือนนี้ | `bars`, `lastDay`, `mNet`, `mSaved`, `mDays`, `monthLbl` |
-| 318–322 | เป้าหมายเก็บเงิน | `goals`, `addGoal`, `goalCount` |
-| 324–361 | บัญชี ตั้งค่า และสำรองข้อมูล (`<details id="settings">`) | |
-| 327–341 | ↳ บัญชีและซิงก์ (ซ่อนถ้ายังไม่ใส่ key) | `acct`, `acctOut` (form), `aUser`, `aPass`, `signInBtn`, `signUpBtn`, `acctMsg`, `acctHelp`, `acctIn`, `acctName`, `syncStatus`, `signOutBtn` |
-| 342–360 | ↳ ปุ่มลัด + สำรองข้อมูล + ติดตั้ง | `pCredit`, `pFuel`, `savePresets`, `exportBtn`, `importBtn`, `importFile`, `backupNote` |
-| 363 | Footer | `foot` |
-| 367–386 | Sheet แก้ไขรายการ | `entrySheet`, `entryForm`, `eTypes`, `eAmt`, `eMemo`, `eDelete` |
-| 388–402 | Sheet เป้าหมาย | `goalSheet`, `goalForm`, `gName`, `gAmt`, `gPeriod`, `gPreview`, `gDelete` |
-| 404–413 | Sheet ข้อมูลไม่ตรงกัน (เครื่อง vs บัญชี) | `syncSheet`, `sMsg`, `useLocal`, `useCloud` |
-| 415–416 | Toast + confetti | `toast`, `toastMsg`, `toastBtn`, `confetti` |
+| 242–248 | SVG symbol (มอเตอร์ไซค์, ลูกศร) | `#scooter`, `#chev` |
+| 251–261 | หัวแอป + เลือกวัน | `prev`, `next`, `dateLabel` |
+| 263–276 | Hero "ใช้ได้วันนี้" | `spendable`, `status`, `laneFill`, `rider`, `pct`, `netMeta`, `needMeta`, `setupGoal` |
+| 278–295 | บันทึกรายการ (รายได้ / น้ำมัน / อื่นๆ) | `seg` (แท็บ `data-t`), `addForm`, `amount`, `quick`, `list`, `countLbl` |
+| 297–311 | สรุปวันนี้ + โอนเข้ากองเงินเก็บ | `bIncome`, `bCost`, `bNet`, `bSave`, `bSpend`, `xfer`, `xferH`, `xferList`, `xferNone`, `commit`, `commitHint` |
+| 313–324 | เดือนนี้ | `bars`, `lastDay`, `mNet`, `mSaved`, `mDays`, `monthLbl` |
+| 326–330 | เป้าหมายเก็บเงิน | `goals`, `addGoal`, `goalCount` |
+| 332–366 | บัญชี ตั้งค่า และสำรองข้อมูล (`<details id="settings">`) | |
+| 335–349 | ↳ บัญชีและซิงก์ (ซ่อนถ้ายังไม่ใส่ key) | `acct`, `acctOut` (form), `aUser`, `aPass`, `signInBtn`, `signUpBtn`, `acctMsg`, `acctHelp`, `acctIn`, `acctName`, `syncStatus`, `signOutBtn` |
+| 351–365 | ↳ ปุ่มลัดค่าน้ำมัน + สำรองข้อมูล + ติดตั้ง | `pFuel`, `savePresets`, `exportBtn`, `importBtn`, `importFile`, `backupNote` |
+| 368 | Footer | `foot` |
+| 372–390 | Sheet แก้ไขรายการ | `entrySheet`, `entryForm`, `eTypes`, `eAmt`, `eMemo`, `eDelete` |
+| 392–410 | Sheet เป้าหมาย | `goalSheet`, `goalForm`, `gName`, `gAmt`, `gPeriod` (`month`/`year`/`span`), `gSpan`, `gMonths`, `gRepeat`, `gPreview`, `gDelete` |
+| 412–421 | Sheet ข้อมูลไม่ตรงกัน (เครื่อง vs บัญชี) | `syncSheet`, `sMsg`, `useLocal`, `useCloud` |
+| 423–424 | Toast + confetti | `toast`, `toastMsg`, `toastBtn`, `confetti` |
 
-### 3. JavaScript (บรรทัด ~418–767)
+### 3. JavaScript (บรรทัด ~426–815)
 
 | บรรทัด | ส่วน | ฟังก์ชัน / ตัวแปร |
 |---|---|---|
-| 418–419 | โหลด supabase-js (CDN, async) + `sync.js` | |
-| 421–433 | **Storage** | `KEY='joddee-v1'`, `blank()`, `load()`, `SYNC` (= `JSync` หรือ null), `save({fromCloud})` ตั้ง `S.updatedAt` + สั่ง push, state หลัก `S` |
-| 435–445 | Helpers | `$`, `fmt` (฿), `iso` (วันที่ → `YYYY-MM-DD`), `esc`, `NAME`, `ORDER`, `uid`, `reduced`; สถานะ UI `cur` (วันที่ดูอยู่), `tab`, `newId` |
-| 447–460 | **สูตรเงิน** | `periodKey`, `daysLeft`, `savedIn`, `dailyNeed`, `dayTotals` |
-| 462–526 | `render()` วาดทั้งหน้า | แบ่งย่อย `/* hero */` ~475, `/* logging */` ~490, `/* summary */` ~513 |
-| 528–541 | `renderMonth(d)` | กราฟแท่ง + สถิติเดือน |
-| 543–557 | `renderGoals(d)` | การ์ดเป้าหมาย |
-| 559–571 | **Actions** | `stamp()`, `addEntry(t,amt)`, `commitToday()` (กดอีกครั้ง = ยกเลิก) |
-| 573–593 | Sheet แก้ไขรายการ | `openEntry(id)`, submit/ลบ ของ `entryForm` |
-| 594–626 | Sheet เป้าหมาย | `openGoal(id)`, `goalPreview()`, submit/ลบ ของ `goalForm` (ต้องมี submitter `value=save`), ปิด dialog |
-| 627–650 | สำรองข้อมูล | `downloadBackup(data,label)`, export, import (`importFile`), `renderBackupNote()` |
-| 652–724 | **บัญชี + ซิงก์** | `renderSyncStatus`, `renderAccount`, `useCloud`, `askSide(cloudData, foreign)`, `syncOnLogin`, `doAuth('in'|'up')`, sign out, เริ่มตอน `load` และซิงก์ใหม่ตอนกลับเข้าแอป |
-| 726–733 | `toast(msg,action,fn)` | มีปุ่ม action (เช่น เลิกทำ) ได้ |
-| 735–749 | Motion | `animateNum(id,to)`, `confetti()` |
-| 751–767 | **Wiring** | ผูก event ปุ่มทั้งหมด, ข้ามเที่ยงคืน (`visibilitychange`), ลงทะเบียน service worker |
+| 426–428 | โหลด supabase-js (CDN, async) + `goals.js` + `sync.js` | |
+| 430–442 | **Storage** | `KEY='joddee-v1'`, `blank()`, `load()`, `SYNC` (= `JSync` หรือ null), `save({fromCloud})` ตั้ง `S.updatedAt` + สั่ง push, state หลัก `S` |
+| 444–454 | Helpers | `$`, `fmt` (฿), `iso` (วันที่ → `YYYY-MM-DD`), `esc`, `NAME`, `ORDER` (income/fuel/other), `uid`, `reduced`; สถานะ UI `cur` (วันที่ดูอยู่), `tab`, `newId` |
+| 456–462 | **สูตรเงิน** | ดึง `daysLeft`, `savedIn`, `dailyNeed`, `allocate`, `periodRange`, `periodLabel` จาก `goals.js`; `dayTotals` |
+| 464–533 | `render()` วาดทั้งหน้า | แบ่งย่อย `/* hero */` ~477, `/* logging */` ~492, `/* summary */` ~515 (รวมรายการโอน `xfer`) |
+| 535–548 | `renderMonth(d)` | กราฟแท่ง + สถิติเดือน |
+| 550–568 | `renderGoals(d)` | การ์ดเป้าหมาย: ป้ายรอบ, เงินต่อวัน, วันครบกำหนด, เริ่ม/หมดเวลา |
+| 570–582 | **Actions** | `stamp()`, `addEntry(t,amt)`, `commitToday()` ใช้ `allocate` (กดอีกครั้ง = ยกเลิก) |
+| 584–604 | Sheet แก้ไขรายการ | `openEntry(id)`, submit/ลบ ของ `entryForm` |
+| 605–647 | Sheet เป้าหมาย | `openGoal(id)`, `goalFields()`, `goalPreview()`, submit/ลบ ของ `goalForm` (ต้องมี submitter `value=save`), ปิด dialog |
+| 648–671 | สำรองข้อมูล | `downloadBackup(data,label)`, export, import (`importFile`), `renderBackupNote()` |
+| 673–759 | **บัญชี + ซิงก์** | `renderSyncStatus`, `renderAccount`, `useCloud`, `askSide(cloudData, foreign)`, `syncOnLogin`, `doAuth('in'|'up')`, sign out, เริ่มตอน `load` และซิงก์ใหม่ตอนกลับเข้าแอป |
+| 761–768 | `toast(msg,action,fn)` | มีปุ่ม action (เช่น เลิกทำ) ได้ |
+| 770–784 | Motion | `animateNum(id,to)`, `confetti()` |
+| 786–795 | ลบรายการเครดิตเก่า | `dropCredit()` ดาวน์โหลดไฟล์สำรองก่อน แล้วลบ `t:'credit'` (เรียกตอนเปิดแอป, import, ดึงจาก cloud) |
+| 797–814 | **Wiring** | ผูก event ปุ่มทั้งหมด, ข้ามเที่ยงคืน (`visibilitychange`), ลงทะเบียน service worker |
+
+## `goals.js`
+
+| ฟังก์ชัน | ทำอะไร |
+|---|---|
+| `periodRange(g, d)` → `{start, end, active}` | รอบของเป้าที่ครอบวัน d; `active=false` = ยังไม่ถึงวันเริ่ม หรือเป้าครั้งเดียวที่เลยกำหนด |
+| `addMonths(d, n)` | บวกเดือนแบบไม่ล้น (31 ม.ค. + 1 = 28 ก.พ.) |
+| `daysLeft`, `savedIn(g,d,beforeToday)`, `dailyNeed` | วันที่เหลือในรอบ, ยอดที่เก็บในรอบ, เงินต่อวัน |
+| `allocate(goals, d, net)` → `[{id,name,amt}]` | แบ่งกำไรเข้ากองตามลำดับเป้า ใช้ทั้งรายการโอนและปุ่มเก็บเข้าเป้า |
+| `periodLabel(g)` | `รายเดือน` / `รายปี` / `6 เดือน` / `ทุก 3 เดือน` |
 
 ## `sync.js`
 
@@ -106,10 +118,11 @@
 ```js
 {
   v: 1,
-  days:      { "2026-11-30": [ {id, t:'income'|'credit'|'fuel'|'other', amt, ts, memo?} ] },
-  goals:     [ {id, name, amount, period:'month'|'year', saved:{ "YYYY-MM-DD": บาท }} ],
+  days:      { "2026-11-30": [ {id, t:'income'|'fuel'|'other', amt, ts, memo?} ] },
+  goals:     [ {id, name, amount, period:'month'|'year'|'span', months?, repeat?, start?, saved:{ "YYYY-MM-DD": บาท }} ],
+             // span = กำหนดจำนวนเดือน: months, start 'YYYY-MM-DD', repeat (true = ครบแล้วเริ่มรอบใหม่)
   committed: { "YYYY-MM-DD": ยอดที่กันเข้าเป้าวันนั้น },
-  presets:   { credit, fuel },   // ปุ่มลัด
+  presets:   { fuel },           // ปุ่มลัด
   lastBackup?,                    // เวลาที่ export ล่าสุด
   updatedAt                       // เวลาแก้ล่าสุด (ms) ใช้ตัดสินทิศทางซิงก์
 }
@@ -117,24 +130,28 @@
 
 localStorage อื่น: `joddee-auth` (session ของ Supabase), `joddee-sync` (สถานะซิงก์ของเครื่อง ดู `meta()`)
 
-## สูตรหลัก (ดู `money math` + ต้น `render()`)
+## สูตรหลัก (ดู `goals.js` + ต้น `render()`)
 
-- `net` = รายได้ − (เครดิต + น้ำมัน + อื่นๆ) → `dayTotals`
-- เป้าต่อวันของแต่ละเป้า = (ยอดเป้า − ที่เก็บแล้วในงวดนี้ก่อนวันนี้) ÷ วันที่เหลือในงวด → `dailyNeed`
+**เครดิต Grab ไม่ใช่รายจ่าย** (เป็นเงินประกันที่ได้คืนจากลูกค้า) แอปจึงไม่บันทึกเครดิตเลย
+
+
+- `net` = รายได้ − (น้ำมัน + อื่นๆ) → `dayTotals`
+- เป้าต่อวันของแต่ละเป้า = (ยอดเป้า − ที่เก็บแล้วในรอบนี้ก่อนวันนี้) ÷ วันที่เหลือในรอบ → `dailyNeed` (รอบ: เดือน/ปีปฏิทิน หรือ N เดือนนับจากวันสร้างเป้า)
 - `need` = ผลรวม `dailyNeed` ทุกเป้า
 - **ใช้ได้วันนี้** = `net − need`
-- `commitToday` แบ่ง `net` เข้าเป้าตามลำดับใน `S.goals` จนหมด
+- `allocate` แบ่ง `net` เข้ากองตามลำดับใน `S.goals` → แสดงใน "ต้องโอนเข้ากองเงินเก็บ" และ `commitToday` บันทึกตามนั้น
 
 ## งานที่เจอบ่อย → ไปที่ไหน
 
 | อยากทำ | แก้ที่ |
 |---|---|
 | เปลี่ยนสี / ฟอนต์ / ระยะห่าง | CSS `:root` |
-| เพิ่มประเภทรายการใหม่ | HTML `#seg` + `#eTypes`, JS `NAME`/`ORDER`, CSS `--c-*` และ `.d-*`, `dayTotals` |
-| เปลี่ยนสูตรเงินที่ใช้ได้ / เป้าต่อวัน | JS `money math` + ต้น `render()` |
+| เพิ่มประเภทรายการใหม่ | HTML `#seg` + `#eTypes`, JS `NAME`/`ORDER`, CSS `.seg`/`.types` (จำนวนคอลัมน์ + ความกว้าง `.thumb`), `--c-*` และ `.d-*` |
+| เปลี่ยนสูตรเงินที่ใช้ได้ / เป้าต่อวัน / รอบของเป้า | `goals.js` (+ เทส `tests/goals.test.cjs`) + ต้น `render()` |
 | ข้อความสถานะใต้ตัวเลขใหญ่ | `render()` ส่วน `/* hero */` (`#status`) |
-| ปุ่มลัดจำนวนเงิน | `render()` ส่วน `/* logging */` (`#quick`) + ตั้งค่า `pCredit`/`pFuel` |
-| เพิ่มฟิลด์ในเป้าหมาย | HTML `goalSheet`, JS `openGoal` / submit `goalForm`, `renderGoals` |
+| ปุ่มลัดจำนวนเงิน | `render()` ส่วน `/* logging */` (`#quick`) + ตั้งค่า `pFuel` |
+| เพิ่มฟิลด์ในเป้าหมาย | HTML `goalSheet`, JS `openGoal` / `goalFields` / submit `goalForm`, `renderGoals` |
+| รายการโอนเข้ากองเงินเก็บ | `render()` ส่วน `/* summary */` (`xfer`) + `allocate` ใน `goals.js` |
 | เปลี่ยนรูปแบบข้อมูลที่บันทึก | `blank()`, `load()` + ต้องรองรับข้อมูลเก่า ไฟล์ backup และข้อมูลบน cloud (import/pull ใช้ `Object.assign(blank(),data)`) |
 | ใส่ / เปลี่ยน Supabase project | `sync.js` ค่าคงที่ `SUPABASE_URL`, `SUPABASE_ANON_KEY` |
 | แก้ login / กติกา username / การซิงก์ | `sync.js` (+ เทสใน `tests/sync.test.cjs`), UI ที่ JS `/* account + sync */` และ HTML `#acct`, `#syncSheet` |

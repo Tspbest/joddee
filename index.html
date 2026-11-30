@@ -20,7 +20,7 @@
   --bg:#0a0d0b; --raise:#121713; --raise-2:#1a211c; --line:#242c26;
   --ink:#eef3ef; --soft:#b9c3bc; --muted:#8a958d;
   --lime:#c4f560; --mint:#3ee0a0; --teal:#22c3b8;
-  --c-income:#3ee0a0; --c-credit:#a597ff; --c-fuel:#ffbe55; --c-other:#ff7a85;
+  --c-income:#3ee0a0; --c-fuel:#ffbe55; --c-other:#ff7a85; --violet:#a597ff;
   --warn:#ff7a85;
   --f-text:"Anuphan",system-ui,sans-serif;
   --f-fig:"Manrope","Anuphan",system-ui,sans-serif;
@@ -91,14 +91,14 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .panel{background:var(--raise);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4)}
 
 /* logging */
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s1);padding:var(--s1);background:var(--bg);border-radius:var(--r-sm);position:relative}
-.seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - 12px)/4);border-radius:9px;background:var(--raise-2);
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s1);padding:var(--s1);background:var(--bg);border-radius:var(--r-sm);position:relative}
+.seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - 8px)/3);border-radius:9px;background:var(--raise-2);
   border:1px solid var(--line);transition:transform .35s var(--ease)}
 .seg button{position:relative;z-index:1;border:0;background:none;height:40px;border-radius:9px;font-size:15px;color:var(--muted);cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:6px;transition:color .2s}
 .seg button.on{color:var(--ink);font-weight:500}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
-.d-income{background:var(--c-income)} .d-credit{background:var(--c-credit)} .d-fuel{background:var(--c-fuel)} .d-other{background:var(--c-other)}
+.d-income{background:var(--c-income)} .d-fuel{background:var(--c-fuel)} .d-other{background:var(--c-other)}
 .amount{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s3);padding:var(--s1) var(--s1) var(--s1) var(--s4);
   background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);transition:border-color .2s}
 .amount:focus-within{border-color:rgba(196,245,96,.6)}
@@ -144,6 +144,13 @@ input[type=number]{-moz-appearance:textfield}
 .sum .final dd{color:var(--lime)}
 .sum .final.neg dd{color:var(--warn)}
 #commit{margin-top:var(--s4)}
+.xfer{margin-top:var(--s3);padding:var(--s3) var(--s4);background:var(--bg);border-radius:var(--r-sm)}
+.xfer h4{margin:0 0 var(--s1);font-size:13px;font-weight:500;color:var(--muted)}
+.xfer ul{list-style:none;margin:0;padding:0}
+.xfer li{display:flex;justify-content:space-between;gap:var(--s3);padding:6px 0;font-size:15px}
+.xfer li+li{border-top:1px solid var(--line)}
+.xfer .fig{font-weight:700}
+.xfer p{margin:0;font-size:14px;color:var(--muted)}
 .hint{margin:var(--s2) 0 0;font-size:13px;color:var(--muted);text-align:center}
 
 /* month */
@@ -163,11 +170,12 @@ input[type=number]{-moz-appearance:textfield}
 .per{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;margin-left:var(--s2);vertical-align:2px}
 .per.month{background:rgba(34,195,184,.14);color:#7fe9e0}
 .per.year{background:rgba(165,151,255,.16);color:#c9c0ff}
+.per.span{background:rgba(255,190,85,.14);color:#ffd590}
 .goal-amt{font-size:15px;color:var(--muted);white-space:nowrap}
 .goal-amt b{color:var(--ink);font-weight:700}
 .gbar{height:6px;border-radius:999px;background:var(--raise-2);margin:var(--s3) 0 var(--s2);overflow:hidden}
 .gbar i{display:block;height:100%;width:0;border-radius:999px;transition:width 1.3s var(--ease)}
-.goal.month .gbar i{background:var(--teal)} .goal.year .gbar i{background:var(--c-credit)}
+.goal.month .gbar i{background:var(--teal)} .goal.year .gbar i{background:var(--violet)} .goal.span .gbar i{background:var(--c-fuel)}
 .goal.done .gbar i{background:var(--lime)}
 .goal-ft{font-size:13px;color:var(--muted)}
 .add-goal{display:flex;align-items:center;gap:var(--s2);width:100%;height:48px;padding:0 var(--s4);margin-top:var(--s2);
@@ -212,7 +220,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .close{width:40px;height:40px;border:0;background:var(--raise-2);border-radius:999px;display:grid;place-items:center;cursor:pointer;color:var(--soft)}
 .sheet-actions{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s5)}
 .sheet-actions .btn.danger{margin-top:var(--s4)}
-.types{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2)}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
 .types label{display:flex;flex-direction:column;align-items:center;gap:6px;padding:var(--s3) 0;border:1px solid var(--line);border-radius:var(--r-sm);font-size:14px;cursor:pointer;color:var(--soft)}
 .types input{position:absolute;opacity:0;pointer-events:none}
 .types label:has(input:checked){border-color:var(--lime);color:var(--ink);background:var(--raise-2)}
@@ -273,7 +281,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div class="seg" id="seg" role="tablist" aria-label="ประเภทรายการ">
         <div class="thumb" id="thumb"></div>
         <button role="tab" data-t="income"><i class="dot d-income"></i>รายได้</button>
-        <button role="tab" data-t="credit"><i class="dot d-credit"></i>เครดิต</button>
         <button role="tab" data-t="fuel"><i class="dot d-fuel"></i>น้ำมัน</button>
         <button role="tab" data-t="other"><i class="dot d-other"></i>อื่นๆ</button>
       </div>
@@ -297,6 +304,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <div class="minus"><dt>กันไว้เก็บตามเป้า</dt><dd class="fig" id="bSave"></dd></div>
         <div class="tot final" id="finalRow"><dt>ใช้ได้วันนี้</dt><dd class="fig" id="bSpend"></dd></div>
       </dl>
+      <div class="xfer" id="xfer" hidden><h4 id="xferH">โอนเข้ากองเงินเก็บ</h4><ul id="xferList"></ul><p id="xferNone">วันนี้ยังไม่มีกำไรให้โอนเข้ากองเงินเก็บ</p></div>
       <button class="btn sub wide" id="commit"></button>
       <p class="hint" id="commitHint">กดตอนเลิกวิ่ง เพื่อนับเงินที่กันไว้เข้าเป้าจริง</p>
     </div>
@@ -341,10 +349,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       </div>
 
       <h4>ปุ่มลัดค่าใช้จ่ายประจำ</h4>
-      <div class="row2">
-        <div><label class="lbl" for="pCredit">เติมเครดิต</label><input class="field fig" id="pCredit" type="number" min="0" inputmode="decimal" placeholder="฿"></div>
-        <div><label class="lbl" for="pFuel">ค่าน้ำมัน</label><input class="field fig" id="pFuel" type="number" min="0" inputmode="decimal" placeholder="฿"></div>
-      </div>
+      <div><label class="lbl" for="pFuel">ค่าน้ำมัน</label><input class="field fig" id="pFuel" type="number" min="0" inputmode="decimal" placeholder="฿"></div>
       <button class="btn sub wide" id="savePresets" style="margin-top:var(--s2)">บันทึกปุ่มลัด</button>
 
       <h4>สำรองข้อมูล</h4>
@@ -369,7 +374,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="sheet-h"><h3 id="eTitle">แก้ไขรายการ</h3><button type="button" class="close" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="types" id="eTypes">
       <label><input type="radio" name="t" value="income"><i class="dot d-income"></i>รายได้</label>
-      <label><input type="radio" name="t" value="credit"><i class="dot d-credit"></i>เครดิต</label>
       <label><input type="radio" name="t" value="fuel"><i class="dot d-fuel"></i>น้ำมัน</label>
       <label><input type="radio" name="t" value="other"><i class="dot d-other"></i>อื่นๆ</label>
     </div>
@@ -391,7 +395,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="form">
       <div class="full"><label class="lbl" for="gName">ชื่อเป้า</label><input class="field" id="gName" maxlength="40" placeholder="เช่น ค่างวดรถ, เงินสำรอง" required></div>
       <div><label class="lbl" for="gAmt">ยอดที่ต้องเก็บ (บาท)</label><input class="field fig" id="gAmt" type="number" min="1" step="any" inputmode="decimal" required></div>
-      <div><label class="lbl" for="gPeriod">ต้องครบภายใน</label><select class="field" id="gPeriod"><option value="month">ทุกเดือน</option><option value="year">ทุกปี</option></select></div>
+      <div><label class="lbl" for="gPeriod">ต้องครบภายใน</label><select class="field" id="gPeriod"><option value="month">ทุกเดือน</option><option value="year">ทุกปี</option><option value="span">กำหนดจำนวนเดือน</option></select></div>
+      <div id="gSpan" class="full row2" hidden>
+        <div><label class="lbl" for="gMonths">จำนวนเดือน</label><input class="field fig" id="gMonths" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="เช่น 6"></div>
+        <div><label class="lbl" for="gRepeat">เมื่อครบกำหนด</label><select class="field" id="gRepeat"><option value="0">จบเป้า</option><option value="1">เริ่มรอบใหม่</option></select></div>
+      </div>
       <p class="full" id="gPreview" style="margin:0;font-size:14px;color:var(--soft)"></p>
     </div>
     <div class="sheet-actions">
@@ -416,11 +424,12 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <canvas id="confetti"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" async></script>
+<script src="goals.js"></script>
 <script src="sync.js"></script>
 <script>
 /* ---------- storage ---------- */
 const KEY='joddee-v1';
-const blank=()=>({v:1,days:{},goals:[],committed:{},presets:{credit:0,fuel:0}});
+const blank=()=>({v:1,days:{},goals:[],committed:{},presets:{fuel:0}});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.days?s:null}catch(e){return null}}
 let storageOk=true;
 const SYNC=self.JSync||null; // null if sync.js failed to load (offline, not cached)
@@ -437,25 +446,18 @@ const $=id=>document.getElementById(id);
 const fmt=n=>{const r=Math.round(Math.abs(n));return(n<0&&r?'−':'')+'฿'+r.toLocaleString('th-TH')};
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const NAME={income:'รายได้',credit:'เติมเครดิต',fuel:'ค่าน้ำมัน',other:'อื่นๆ'};
-const ORDER=['income','credit','fuel','other'];
+const NAME={income:'รายได้',fuel:'ค่าน้ำมัน',other:'อื่นๆ'};
+const ORDER=['income','fuel','other'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let cur=new Date(); let tab='income'; let newId=null;
 
 /* ---------- money math ---------- */
-function periodKey(g,d){return g.period==='month'?iso(d).slice(0,7):iso(d).slice(0,4)}
-function daysLeft(g,d){
-  const end=g.period==='month'?new Date(d.getFullYear(),d.getMonth()+1,0):new Date(d.getFullYear(),11,31);
-  return Math.round((end-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)+1;
-}
-function savedIn(g,d,beforeToday){const pk=periodKey(g,d),t=iso(d);let s=0;
-  for(const[k,v]of Object.entries(g.saved||{}))if(k.startsWith(pk)&&(!beforeToday||k<t))s+=v;return s}
-function dailyNeed(g,d){return Math.max(0,(g.amount-savedIn(g,d,true))/daysLeft(g,d))}
+const {daysLeft,savedIn,dailyNeed,allocate,periodRange,periodLabel}=JGoals; // goals.js (tested)
 function dayTotals(key){
   const items=S.days[key]||[];let inc=0,cost=0;
-  for(const i of items){if(i.t==='income')inc+=i.amt;else cost+=i.amt}
+  for(const i of items){if(i.t==='income')inc+=i.amt;else if(NAME[i.t])cost+=i.amt}
   return{items,inc,cost,net:inc-cost};
 }
 
@@ -491,10 +493,10 @@ function render(){
   $('thumb').style.transform=`translateX(calc(${ORDER.indexOf(tab)} * (100% + 4px)))`;
   document.querySelectorAll('#seg button').forEach(b=>{const on=b.dataset.t===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   const q=$('quick');q.innerHTML='';
-  for(const t of ['credit','fuel'])if(S.presets[t]){const b=document.createElement('button');b.type='button';
+  for(const t of ['fuel'])if(S.presets[t]){const b=document.createElement('button');b.type='button';
     b.innerHTML=`<i class="dot d-${t}"></i>${NAME[t]} <span class="fig">${fmt(S.presets[t])}</span>`;b.onclick=()=>addEntry(t,S.presets[t]);q.append(b)}
-  if(!S.presets.credit&&!S.presets.fuel){const b=document.createElement('button');b.type='button';b.textContent='+ ตั้งปุ่มลัดค่าเครดิต/น้ำมัน';
-    b.onclick=()=>{$('settings').open=true;$('pCredit').focus()};q.append(b)}
+  if(!S.presets.fuel){const b=document.createElement('button');b.type='button';b.textContent='+ ตั้งปุ่มลัดค่าน้ำมัน';
+    b.onclick=()=>{$('settings').open=true;$('pFuel').focus()};q.append(b)}
 
   $('countLbl').textContent=items.length?`${items.length} รายการ`:'';
   const list=$('list');list.innerHTML='';
@@ -518,10 +520,15 @@ function render(){
   cb.hidden=!hasGoals; $('commitHint').hidden=!hasGoals||!!committed;
   cb.textContent=committed?`เก็บเข้าเป้าแล้ว ${fmt(committed)} · แตะเพื่อยกเลิก`:`เก็บเงินวันนี้เข้าเป้า ${fmt(saveAmt)}`;
   cb.disabled=!committed&&saveAmt<=0;
+  // which savings pot gets how much today (actual amounts once committed)
+  const xs=committed?S.goals.filter(g=>g.saved?.[key]>0).map(g=>({name:g.name,amt:g.saved[key]})):allocate(S.goals,d,net);
+  $('xfer').hidden=!hasGoals;$('xferNone').hidden=xs.length>0;
+  $('xferH').textContent=committed?'โอนเข้ากองเงินเก็บแล้ว':'ต้องโอนเข้ากองเงินเก็บ';
+  $('xferList').innerHTML=xs.map(x=>`<li><span>${esc(x.name)}</span><span class="fig">${fmt(x.amt)}</span></li>`).join('');
 
   renderMonth(d);
   renderGoals(d);
-  $('pCredit').value=S.presets.credit||'';$('pFuel').value=S.presets.fuel||'';
+  $('pFuel').value=S.presets.fuel||'';
   render.ready=true;
 }
 
@@ -545,11 +552,15 @@ function renderGoals(d){
   const gl=$('goals');gl.innerHTML='';
   S.goals.forEach(g=>{
     const tot=savedIn(g,d,false),gp=Math.min(1,tot/g.amount),done=tot>=g.amount;
+    const r=periodRange(g,d),dm=x=>x.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});
     const el=document.createElement('button');el.type='button';el.className='goal '+g.period+(done?' done':'');
-    el.innerHTML=`<div class="goal-hd"><span class="goal-nm">${esc(g.name)}<span class="per ${g.period}">${g.period==='month'?'รายเดือน':'รายปี'}</span></span>
+    const ft=done?(g.period==='month'?'ครบแล้วสำหรับเดือนนี้':g.period==='year'?'ครบแล้วสำหรับปีนี้':g.repeat?'ครบแล้วสำหรับรอบนี้':'ครบเป้าแล้ว 🎉')
+      :!r.active?(d<r.start?`เริ่มเก็บ ${dm(r.start)}`:`หมดเวลาแล้วเมื่อ ${dm(r.end)}`)
+      :`วันละ <span class="fig">${fmt(dailyNeed(g,d))}</span> · เหลือ ${daysLeft(g,d)} วัน`+(g.period==='span'?` · ถึง ${dm(r.end)}`:'');
+    el.innerHTML=`<div class="goal-hd"><span class="goal-nm">${esc(g.name)}<span class="per ${g.period}">${periodLabel(g)}</span></span>
       <span class="goal-amt fig"><b>${fmt(tot)}</b> / ${fmt(g.amount)}</span></div>
       <div class="gbar"><i></i></div>
-      <div class="goal-ft">${done?'ครบแล้วสำหรับ'+(g.period==='month'?'เดือนนี้':'ปีนี้'):`วันละ <span class="fig">${fmt(dailyNeed(g,d))}</span> · เหลือ ${daysLeft(g,d)} วัน`}</div>`;
+      <div class="goal-ft">${ft}</div>`;
     el.onclick=()=>openGoal(g.id);
     gl.append(el);
     requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelector('.gbar i').style.width=(gp*100)+'%'));
@@ -565,8 +576,8 @@ function addEntry(t,amt){
 function commitToday(){
   const d=cur,key=iso(d);
   if(S.committed[key]){S.goals.forEach(g=>{if(g.saved)delete g.saved[key]});delete S.committed[key];save();render();return}
-  let pool=Math.max(0,dayTotals(key).net),total=0;
-  S.goals.forEach(g=>{const n=Math.min(pool,dailyNeed(g,d));if(n>0){(g.saved??={})[key]=n;pool-=n;total+=n}});
+  let total=0;
+  for(const x of allocate(S.goals,d,dayTotals(key).net)){const g=S.goals.find(g=>g.id===x.id);(g.saved??={})[key]=x.amt;total+=x.amt}
   S.committed[key]=total;save();render();toast(`เก็บเข้าเป้าแล้ว ${fmt(total)}`);
 }
 
@@ -597,22 +608,32 @@ function openGoal(id){
   editingGoal=S.goals.find(g=>g.id===id)||null;
   $('gTitle').textContent=editingGoal?'แก้ไขเป้าหมาย':'เป้าหมายใหม่';
   $('gName').value=editingGoal?.name||'';$('gAmt').value=editingGoal?.amount||'';$('gPeriod').value=editingGoal?.period||'month';
+  $('gMonths').value=editingGoal?.months||'';$('gRepeat').value=editingGoal?.repeat?'1':'0';
   $('gDelete').hidden=!editingGoal;goalPreview();$('goalSheet').showModal();
   if(!editingGoal)setTimeout(()=>$('gName').focus(),50);
 }
-function goalPreview(){
-  const amt=+$('gAmt').value,period=$('gPeriod').value;
-  if(!(amt>0)){$('gPreview').textContent='';return}
-  const g={amount:amt,period,saved:editingGoal?.saved||{}};
-  $('gPreview').innerHTML=`ต้องเก็บประมาณ <b class="fig">${fmt(dailyNeed(g,new Date()))}</b> ต่อวัน จากวันนี้ถึงสิ้น${period==='month'?'เดือน':'ปี'}`;
+// goal fields from the sheet (span keeps its start date while editing; new or switched → starts today)
+function goalFields(){
+  const period=$('gPeriod').value,f={name:$('gName').value.trim(),amount:+$('gAmt').value,period};
+  if(period==='span')Object.assign(f,{months:Math.min(120,Math.max(1,Math.round(+$('gMonths').value)||0)),repeat:$('gRepeat').value==='1',
+    start:editingGoal?.period==='span'?editingGoal.start:JGoals.iso(new Date())});
+  return f;
 }
-$('gAmt').oninput=goalPreview;$('gPeriod').onchange=goalPreview;
+function goalPreview(){
+  const span=$('gPeriod').value==='span';$('gSpan').hidden=!span;
+  const f=goalFields();
+  if(!(f.amount>0)||(span&&!(+$('gMonths').value>=1))){$('gPreview').textContent='';return}
+  const g={...f,saved:editingGoal?.saved||{}},r=periodRange(g,new Date());
+  $('gPreview').innerHTML=`ต้องเก็บประมาณ <b class="fig">${fmt(dailyNeed(g,new Date()))}</b> ต่อวัน จากวันนี้ถึง ${r.end.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}`;
+}
+$('gAmt').oninput=goalPreview;$('gPeriod').onchange=goalPreview;$('gMonths').oninput=goalPreview;$('gRepeat').onchange=goalPreview;
 $('goalForm').addEventListener('submit',ev=>{
   if(ev.submitter?.value!=='save')return;
-  const name=$('gName').value.trim(),amount=+$('gAmt').value;
-  if(!name||!(amount>0)){ev.preventDefault();(name?$('gAmt'):$('gName')).focus();return}
-  if(editingGoal)Object.assign(editingGoal,{name,amount,period:$('gPeriod').value});
-  else S.goals.push({id:uid(),name,amount,period:$('gPeriod').value,saved:{}});
+  const f=goalFields();
+  if(!f.name||!(f.amount>0)){ev.preventDefault();(f.name?$('gAmt'):$('gName')).focus();return}
+  if(f.period==='span'&&!(+$('gMonths').value>=1)){ev.preventDefault();$('gMonths').focus();return}
+  if(editingGoal){if(f.period!=='span')['months','repeat','start'].forEach(k=>delete editingGoal[k]);Object.assign(editingGoal,f)}
+  else S.goals.push({id:uid(),...f,saved:{}});
   save();render();toast(editingGoal?'แก้ไขเป้าหมายแล้ว':'เพิ่มเป้าหมายแล้ว');editingGoal=null;
 });
 $('gDelete').onclick=()=>{
@@ -640,7 +661,7 @@ $('importFile').onchange=async e=>{
   try{const data=JSON.parse(await f.text());
     if(!data||typeof data.days!=='object'||!Array.isArray(data.goals))throw new Error('bad');
     if(!confirm('นำเข้าไฟล์นี้? ข้อมูลปัจจุบันในเครื่องจะถูกแทนที่ทั้งหมด'))return;
-    const prevS=S;S=Object.assign(blank(),data);save();render();renderBackupNote();
+    const prevS=S;S=Object.assign(blank(),data);dropCredit();save();render();renderBackupNote();
     toast('นำเข้าข้อมูลแล้ว','เลิกทำ',()=>{S=prevS;save();render();renderBackupNote()});
   }catch(err){toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของจดดี')}
 };
@@ -671,7 +692,7 @@ function renderAccount(){
 // replace local S with the account's copy and link this device to it
 function useCloud(cloud,u){
   S=Object.assign(blank(),cloud?.data||{});save({fromCloud:true});
-  SYNC.setMeta({user:u.id,base:cloud?.at||null,dirty:false});render();renderBackupNote();
+  SYNC.setMeta({user:u.id,base:cloud?.at||null,dirty:false});dropCredit();render();renderBackupNote();   // dropCredit after setMeta so its save() stays dirty and syncs
 }
 function askSide(cloudData,foreign){
   return new Promise(res=>{
@@ -762,10 +783,21 @@ function confetti(){
   let f=0;(function loop(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++f<120)requestAnimationFrame(loop);else x.clearRect(0,0,c.width,c.height)})();
 }
 
+/* credit (Grab wallet top-up) is not an expense and is no longer tracked: remove old entries once, backup first */
+function dropCredit(){
+  const n=Object.values(S.days).flat().filter(i=>i.t==='credit').length;
+  if(S.presets&&'credit' in S.presets){delete S.presets.credit;if(!n)save()}
+  if(!n)return 0;
+  downloadBackup(S,'before-credit-removal');
+  for(const k of Object.keys(S.days)){const a=S.days[k].filter(i=>i.t!=='credit');if(a.length)S.days[k]=a;else delete S.days[k]}
+  save();toast(`ลบรายการเครดิตเก่า ${n} รายการแล้ว (ดาวน์โหลดไฟล์สำรองไว้ให้แล้ว)`);
+  return n;
+}
+
 /* wiring */
 $('seg').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(t){tab=t;render();$('amount').focus()}};
 $('addForm').onsubmit=e=>{e.preventDefault();const v=+$('amount').value;if(v>0){addEntry(tab,v);$('amount').value='';$('amount').blur()}};
-$('savePresets').onclick=()=>{S.presets={credit:+$('pCredit').value||0,fuel:+$('pFuel').value||0};save();render();toast('บันทึกปุ่มลัดแล้ว')};
+$('savePresets').onclick=()=>{S.presets={fuel:+$('pFuel').value||0};save();render();toast('บันทึกปุ่มลัดแล้ว')};
 $('commit').onclick=commitToday;
 $('addGoal').onclick=()=>openGoal(null);
 $('setupGoal').onclick=()=>openGoal(null);
@@ -775,6 +807,7 @@ $('dateLabel').onclick=()=>{cur=new Date();render()};
 // roll over to the new day if the app stays open past midnight
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=iso(new Date());if(render.lastToday&&render.lastToday!==t&&iso(cur)===render.lastToday)cur=new Date();render.lastToday=t;render()}});
 render.lastToday=iso(new Date());
+dropCredit();
 renderBackupNote();
 render();
 
