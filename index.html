@@ -196,6 +196,8 @@ details.set[open] summary{border-bottom-left-radius:0;border-bottom-right-radius
 .set-body h4:first-child{margin-top:var(--s2)}
 .set-body p{margin:var(--s2) 0 0;font-size:13px;color:var(--muted)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.set-body #acctMsg{color:var(--warn)}
+#acctMsg:empty{display:none}
 .foot{margin-top:var(--s6);text-align:center;font-size:13px;color:var(--muted)}
 
 /* sheet (dialog) */
@@ -320,8 +322,24 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </section>
 
   <details class="set" id="settings">
-    <summary><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>ตั้งค่าและสำรองข้อมูล</summary>
+    <summary><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>บัญชี ตั้งค่า และสำรองข้อมูล</summary>
     <div class="set-body">
+      <div id="acct" hidden>
+        <h4>บัญชีและซิงก์</h4>
+        <form class="form" id="acctOut" novalidate>
+          <div class="full"><label class="lbl" for="aUser">username</label><input class="field" id="aUser" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" placeholder="a–z, 0–9, _ ยาว 3–20 ตัว"></div>
+          <div class="full"><label class="lbl" for="aPass">รหัสผ่าน</label><input class="field" id="aPass" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว"></div>
+          <button class="btn" id="signInBtn">เข้าสู่ระบบ</button>
+          <button type="button" class="btn sub" id="signUpBtn">สมัครใหม่</button>
+          <p class="full" id="acctMsg" role="alert"></p>
+        </form>
+        <p style="margin-top:var(--s2)" id="acctHelp">เข้าสู่ระบบเพื่อเก็บข้อมูลไว้ในบัญชี เปลี่ยนมือถือแล้วข้อมูลไม่หาย ลืมรหัสผ่านให้ติดต่อแอดมิน</p>
+        <div id="acctIn" hidden>
+          <p>เข้าสู่ระบบเป็น <b id="acctName"></b> · <span id="syncStatus"></span></p>
+          <button class="btn sub wide" id="signOutBtn" style="margin-top:var(--s2)">ออกจากระบบ</button>
+        </div>
+      </div>
+
       <h4>ปุ่มลัดค่าใช้จ่ายประจำ</h4>
       <div class="row2">
         <div><label class="lbl" for="pCredit">เติมเครดิต</label><input class="field fig" id="pCredit" type="number" min="0" inputmode="decimal" placeholder="฿"></div>
@@ -383,16 +401,34 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </form>
 </dialog>
 
+<dialog id="syncSheet" aria-labelledby="sTitle">
+  <form method="dialog">
+    <div class="sheet-h"><h3 id="sTitle">ข้อมูลไม่ตรงกัน</h3><button type="button" class="close" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p style="margin:0;color:var(--soft)">ข้อมูลในเครื่องนี้กับในบัญชีไม่เหมือนกัน เลือกฝั่งที่จะใช้ ข้อมูลอีกฝั่งจะถูกดาวน์โหลดเป็นไฟล์สำรองไว้ก่อน</p>
+    <div class="sheet-actions">
+      <button class="btn wide" value="local" id="useLocal"></button>
+      <button class="btn sub wide" value="cloud" id="useCloud"></button>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn"></button></div>
 <canvas id="confetti"></canvas>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" async></script>
+<script src="sync.js"></script>
 <script>
 /* ---------- storage ---------- */
 const KEY='joddee-v1';
 const blank=()=>({v:1,days:{},goals:[],committed:{},presets:{credit:0,fuel:0}});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.days?s:null}catch(e){return null}}
 let storageOk=true;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;toast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม')}}
+const SYNC=self.JSync||null; // null if sync.js failed to load (offline, not cached)
+function save(o={}){
+  if(!o.fromCloud)S.updatedAt=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;toast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม')}
+  if(!o.fromCloud&&SYNC?.user)SYNC.schedulePush(()=>S,renderSyncStatus);
+}
 let S=load()||blank();
 navigator.storage?.persist?.().catch(()=>{});
 
@@ -589,10 +625,13 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 document.querySelectorAll('dialog').forEach(dl=>dl.addEventListener('click',e=>{if(e.target===dl)dl.close()}));
 
 /* backup */
-$('exportBtn').onclick=()=>{
-  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`joddee-backup-${iso(new Date())}.json`;
+function downloadBackup(data,label='backup'){
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`joddee-${label}-${iso(new Date())}.json`;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('exportBtn').onclick=()=>{
+  downloadBackup(S);
   S.lastBackup=Date.now();save();renderBackupNote();toast('ดาวน์โหลดไฟล์สำรองแล้ว');
 };
 $('importBtn').onclick=()=>$('importFile').click();
@@ -606,9 +645,83 @@ $('importFile').onchange=async e=>{
   }catch(err){toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของจดดี')}
 };
 function renderBackupNote(){
-  const t=S.lastBackup;$('backupNote').textContent='ข้อมูลเก็บในมือถือเครื่องนี้เท่านั้น ควรดาวน์โหลดไฟล์สำรองเก็บไว้เป็นระยะ'+
+  const t=S.lastBackup,u=SYNC?.user;$('backupNote').textContent=(u?`ข้อมูลซิงก์กับบัญชี ${u.username} แล้ว ดาวน์โหลดไฟล์สำรองเก็บเพิ่มได้`:'ข้อมูลเก็บในมือถือเครื่องนี้เท่านั้น ควรดาวน์โหลดไฟล์สำรองเก็บไว้เป็นระยะ')+
     (t?` · สำรองล่าสุด ${new Date(t).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}`:' · ยังไม่เคยสำรอง');
 }
+
+/* account + sync (sync.js) */
+const when=t=>t?new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'ไม่ทราบเวลา';
+function renderSyncStatus(state,at){
+  $('syncStatus').textContent={
+    saving:'กำลังบันทึก…',
+    saved:`ซิงก์แล้ว ${new Date(at||Date.now()).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}`,
+    offline:'ออฟไลน์ จะซิงก์เมื่อมีเน็ต',
+    error:'ซิงก์ไม่สำเร็จ จะลองใหม่',
+    ask:'ยังไม่ได้ซิงก์ รอเลือกข้อมูล'
+  }[state]||'';
+}
+function renderAccount(){
+  const u=SYNC?.user;
+  $('acct').hidden=!SYNC?.enabled();
+  $('acctOut').hidden=$('acctHelp').hidden=!!u;$('acctIn').hidden=!u;
+  if(u)$('acctName').textContent=u.username;
+  $('foot').textContent=u?`จดดี · ซิงก์กับบัญชี ${u.username}`:'จดดี · ข้อมูลอยู่ในเครื่องคุณเท่านั้น';
+  renderBackupNote();
+}
+function applyCloud(c){S=Object.assign(blank(),c);save({fromCloud:true});render();renderBackupNote()}
+function askSide(cloud){
+  return new Promise(res=>{
+    const dl=$('syncSheet');
+    $('useLocal').textContent=`ใช้ข้อมูลในเครื่องนี้ · ${when(S.updatedAt)}`;
+    $('useCloud').textContent=`ใช้ข้อมูลในบัญชี · ${when(cloud.updatedAt)}`;
+    dl.returnValue='';dl.addEventListener('close',()=>res(dl.returnValue||null),{once:true});dl.showModal();
+  });
+}
+let syncing=false;
+async function syncOnLogin(){
+  const u=SYNC?.user;if(!u||syncing)return;syncing=true;
+  try{
+    await SYNC.flush();
+    const cloud=await SYNC.pull();
+    const d=SYNC.decide(S,cloud,SYNC.linkedUser()===u.id);
+    if(d==='push')await SYNC.push(S);
+    else if(d==='pull')applyCloud(cloud);
+    else if(d==='ask'){
+      const pick=await askSide(cloud);
+      if(!pick){renderSyncStatus('ask');return}
+      if(pick==='local'){downloadBackup(cloud,'account');await SYNC.push(S)}
+      else{downloadBackup(S,'device');applyCloud(cloud)}
+    }
+    SYNC.setLinked(u.id);renderSyncStatus('saved');
+  }catch(e){renderSyncStatus(navigator.onLine?'error':'offline')}
+  finally{syncing=false}
+}
+async function doAuth(kind){
+  const u=$('aUser').value,p=$('aPass').value,msg=$('acctMsg');
+  if(!SYNC.validUser(u)){msg.textContent='username ใช้ได้เฉพาะ a–z, 0–9 และ _ ยาว 3–20 ตัว';$('aUser').focus();return}
+  if(!SYNC.validPass(p)){msg.textContent='รหัสผ่านต้องยาวอย่างน้อย 8 ตัว';$('aPass').focus();return}
+  msg.textContent='';const btns=[$('signInBtn'),$('signUpBtn')];btns.forEach(b=>b.disabled=true);
+  try{
+    await(kind==='up'?SYNC.signUp(u,p):SYNC.signIn(u,p));
+    $('aPass').value='';renderAccount();toast(kind==='up'?'สมัครแล้ว':'เข้าสู่ระบบแล้ว');
+    await syncOnLogin();
+  }catch(e){msg.textContent=e.th||'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง'}
+  finally{btns.forEach(b=>b.disabled=false)}
+}
+$('acctOut').onsubmit=e=>{e.preventDefault();doAuth('in')};
+$('signUpBtn').onclick=()=>doAuth('up');
+$('signOutBtn').onclick=async()=>{
+  await SYNC.flush();
+  let wipe=false;
+  if(SYNC.pending){if(!confirm('ยังมีข้อมูลที่ยังไม่ได้ซิงก์ขึ้นบัญชี (ไม่มีเน็ต)\nออกจากระบบต่อไหม? ข้อมูลจะยังอยู่ในเครื่องนี้'))return}
+  else wipe=confirm('ล้างข้อมูลในเครื่องนี้ด้วยไหม? ข้อมูลยังอยู่ในบัญชี\n\nตกลง = ล้าง · ยกเลิก = เก็บไว้ในเครื่อง');
+  SYNC.setLinked(null);await SYNC.signOut();
+  if(wipe){S=blank();save();render()}
+  renderAccount();toast('ออกจากระบบแล้ว');
+};
+// supabase-js loads async; the load event waits for it
+addEventListener('load',async()=>{if(!SYNC)return;try{await SYNC.init()}catch(e){}renderAccount();if(SYNC.user)syncOnLogin()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC?.user)syncOnLogin()});
 
 /* toast */
 let toastTimer;
