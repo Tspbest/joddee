@@ -404,7 +404,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <dialog id="syncSheet" aria-labelledby="sTitle">
   <form method="dialog">
     <div class="sheet-h"><h3 id="sTitle">ข้อมูลไม่ตรงกัน</h3><button type="button" class="close" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p style="margin:0;color:var(--soft)">ข้อมูลในเครื่องนี้กับในบัญชีไม่เหมือนกัน เลือกฝั่งที่จะใช้ ข้อมูลอีกฝั่งจะถูกดาวน์โหลดเป็นไฟล์สำรองไว้ก่อน</p>
+    <p style="margin:0;color:var(--soft)" id="sMsg"></p>
     <div class="sheet-actions">
       <button class="btn wide" value="local" id="useLocal"></button>
       <button class="btn sub wide" value="cloud" id="useCloud"></button>
@@ -425,9 +425,9 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.da
 let storageOk=true;
 const SYNC=self.JSync||null; // null if sync.js failed to load (offline, not cached)
 function save(o={}){
-  if(!o.fromCloud)S.updatedAt=Date.now();
+  if(!o.fromCloud){S.updatedAt=Date.now();SYNC?.markDirty()}
   try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;toast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม')}
-  if(!o.fromCloud&&SYNC?.user)SYNC.schedulePush(()=>S,renderSyncStatus);
+  if(!o.fromCloud&&SYNC?.user)SYNC.schedulePush(()=>S,renderSyncStatus,syncOnLogin);
 }
 let S=load()||blank();
 navigator.storage?.persist?.().catch(()=>{});
@@ -668,33 +668,44 @@ function renderAccount(){
   $('foot').textContent=u?`จดดี · ซิงก์กับบัญชี ${u.username}`:'จดดี · ข้อมูลอยู่ในเครื่องคุณเท่านั้น';
   renderBackupNote();
 }
-function applyCloud(c){S=Object.assign(blank(),c);save({fromCloud:true});render();renderBackupNote()}
-function askSide(cloud){
+// replace local S with the account's copy and link this device to it
+function useCloud(cloud,u){
+  S=Object.assign(blank(),cloud?.data||{});save({fromCloud:true});
+  SYNC.setMeta({user:u.id,base:cloud?.at||null,dirty:false});render();renderBackupNote();
+}
+function askSide(cloudData,foreign){
   return new Promise(res=>{
     const dl=$('syncSheet');
+    $('sMsg').textContent=(foreign?'ข้อมูลในเครื่องนี้เป็นของบัญชีอื่นที่เคยเข้าสู่ระบบบนเครื่องนี้':'ข้อมูลในเครื่องนี้กับในบัญชีไม่เหมือนกัน')+
+      ' เลือกฝั่งที่จะใช้ ข้อมูลอีกฝั่งจะถูกดาวน์โหลดเป็นไฟล์สำรองไว้ก่อน';
     $('useLocal').textContent=`ใช้ข้อมูลในเครื่องนี้ · ${when(S.updatedAt)}`;
-    $('useCloud').textContent=`ใช้ข้อมูลในบัญชี · ${when(cloud.updatedAt)}`;
+    $('useCloud').textContent=cloudData?`ใช้ข้อมูลในบัญชี · ${when(cloudData.updatedAt)}`:'ใช้ข้อมูลในบัญชี · ยังว่าง';
     dl.returnValue='';dl.addEventListener('close',()=>res(dl.returnValue||null),{once:true});dl.showModal();
   });
 }
 let syncing=false;
+// runs on login, app start and every return to the app; auto-push is held while it runs
 async function syncOnLogin(){
-  const u=SYNC?.user;if(!u||syncing)return;syncing=true;
+  const u=SYNC?.user;if(!u||syncing)return;syncing=true;SYNC.hold(true);
+  let resolved=true;
   try{
-    await SYNC.flush();
-    const cloud=await SYNC.pull();
-    const d=SYNC.decide(S,cloud,SYNC.linkedUser()===u.id);
-    if(d==='push')await SYNC.push(S);
-    else if(d==='pull')applyCloud(cloud);
+    const m=SYNC.meta(),cloudAt=await SYNC.head();
+    const st={userId:u.id,owner:m.user,base:m.base,dirty:m.dirty,localHas:SYNC.hasData(S),cloudAt,cloudHas:false};
+    let cloud=null;
+    if(!(m.user===u.id&&cloudAt&&cloudAt===m.base)){cloud=await SYNC.pull();st.cloudAt=cloud?.at||null;st.cloudHas=SYNC.hasData(cloud?.data)}
+    const d=SYNC.decide(st);
+    if(d==='push')await SYNC.pushNow(S,st.cloudAt);
+    else if(d==='pull')useCloud(cloud,u);
     else if(d==='ask'){
-      const pick=await askSide(cloud);
-      if(!pick){renderSyncStatus('ask');return}
-      if(pick==='local'){downloadBackup(cloud,'account');await SYNC.push(S)}
-      else{downloadBackup(S,'device');applyCloud(cloud)}
+      const pick=await askSide(st.cloudHas?cloud.data:null,!!m.user&&m.user!==u.id);
+      if(!pick){resolved=false;renderSyncStatus('ask');return}   // keep holding: nothing is pushed until the rider picks
+      if(pick==='local'){if(st.cloudHas)downloadBackup(cloud.data,'account');await SYNC.pushNow(S,st.cloudAt)}
+      else{if(st.localHas)downloadBackup(S,'device');useCloud(cloud,u)}
     }
-    SYNC.setLinked(u.id);renderSyncStatus('saved');
-  }catch(e){renderSyncStatus(navigator.onLine?'error':'offline')}
-  finally{syncing=false}
+    else SYNC.setMeta({user:u.id,base:st.cloudAt});   // same / none
+    renderSyncStatus('saved');
+  }catch(e){renderSyncStatus(!e.conflict&&!navigator.onLine?'offline':'error')}
+  finally{syncing=false;if(resolved){SYNC.hold(false);SYNC.flush()}}   // flush = edits made while syncing
 }
 async function doAuth(kind){
   const u=$('aUser').value,p=$('aPass').value,msg=$('acctMsg');
@@ -712,15 +723,18 @@ $('acctOut').onsubmit=e=>{e.preventDefault();doAuth('in')};
 $('signUpBtn').onclick=()=>doAuth('up');
 $('signOutBtn').onclick=async()=>{
   await SYNC.flush();
-  let wipe=false;
-  if(SYNC.pending){if(!confirm('ยังมีข้อมูลที่ยังไม่ได้ซิงก์ขึ้นบัญชี (ไม่มีเน็ต)\nออกจากระบบต่อไหม? ข้อมูลจะยังอยู่ในเครื่องนี้'))return}
-  else wipe=confirm('ล้างข้อมูลในเครื่องนี้ด้วยไหม? ข้อมูลยังอยู่ในบัญชี\n\nตกลง = ล้าง · ยกเลิก = เก็บไว้ในเครื่อง');
-  SYNC.setLinked(null);await SYNC.signOut();
-  if(wipe){S=blank();save();render()}
+  const m=SYNC.meta(),synced=!m.dirty&&m.user===SYNC.user.id;let wipe=false;
+  if(!synced){if(!confirm('ข้อมูลในเครื่องนี้บางส่วนยังไม่ได้ซิงก์ขึ้นบัญชี\nออกจากระบบต่อไหม? ข้อมูลจะยังเก็บอยู่ในเครื่องนี้'))return}
+  else wipe=!confirm('เก็บข้อมูลไว้ในเครื่องนี้ต่อไหม? (ข้อมูลยังอยู่ในบัญชีเสมอ)\n\nตกลง = เก็บไว้ · ยกเลิก = ล้างออกจากเครื่องนี้');
+  await SYNC.signOut();   // meta.user stays = owner of the data still on this device
+  if(wipe){S=blank();save();SYNC.setMeta({user:null,base:null,dirty:false});render()}
   renderAccount();toast('ออกจากระบบแล้ว');
 };
 // supabase-js loads async; the load event waits for it
-addEventListener('load',async()=>{if(!SYNC)return;try{await SYNC.init()}catch(e){}renderAccount();if(SYNC.user)syncOnLogin()});
+addEventListener('load',async()=>{
+  if(!SYNC)return;SYNC.schedulePush(()=>S,renderSyncStatus,syncOnLogin);   // registers callbacks (no user yet → no push)
+  try{await SYNC.init()}catch(e){}renderAccount();if(SYNC.user)syncOnLogin();
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC?.user)syncOnLogin()});
 
 /* toast */

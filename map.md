@@ -60,7 +60,7 @@
 | 363 | Footer | `foot` |
 | 367–386 | Sheet แก้ไขรายการ | `entrySheet`, `entryForm`, `eTypes`, `eAmt`, `eMemo`, `eDelete` |
 | 388–402 | Sheet เป้าหมาย | `goalSheet`, `goalForm`, `gName`, `gAmt`, `gPeriod`, `gPreview`, `gDelete` |
-| 404–413 | Sheet ข้อมูลไม่ตรงกัน (เครื่อง vs บัญชี) | `syncSheet`, `useLocal`, `useCloud` |
+| 404–413 | Sheet ข้อมูลไม่ตรงกัน (เครื่อง vs บัญชี) | `syncSheet`, `sMsg`, `useLocal`, `useCloud` |
 | 415–416 | Toast + confetti | `toast`, `toastMsg`, `toastBtn`, `confetti` |
 
 ### 3. JavaScript (บรรทัด ~418–767)
@@ -78,7 +78,7 @@
 | 573–593 | Sheet แก้ไขรายการ | `openEntry(id)`, submit/ลบ ของ `entryForm` |
 | 594–626 | Sheet เป้าหมาย | `openGoal(id)`, `goalPreview()`, submit/ลบ ของ `goalForm` (ต้องมี submitter `value=save`), ปิด dialog |
 | 627–650 | สำรองข้อมูล | `downloadBackup(data,label)`, export, import (`importFile`), `renderBackupNote()` |
-| 652–724 | **บัญชี + ซิงก์** | `renderSyncStatus`, `renderAccount`, `applyCloud`, `askSide`, `syncOnLogin`, `doAuth('in'|'up')`, sign out, เริ่มตอน `load` และซิงก์ใหม่ตอนกลับเข้าแอป |
+| 652–724 | **บัญชี + ซิงก์** | `renderSyncStatus`, `renderAccount`, `useCloud`, `askSide(cloudData, foreign)`, `syncOnLogin`, `doAuth('in'|'up')`, sign out, เริ่มตอน `load` และซิงก์ใหม่ตอนกลับเข้าแอป |
 | 726–733 | `toast(msg,action,fn)` | มีปุ่ม action (เช่น เลิกทำ) ได้ |
 | 735–749 | Motion | `animateNum(id,to)`, `confetti()` |
 | 751–767 | **Wiring** | ผูก event ปุ่มทั้งหมด, ข้ามเที่ยงคืน (`visibilitychange`), ลงทะเบียน service worker |
@@ -87,10 +87,17 @@
 
 | ส่วน | ฟังก์ชัน |
 |---|---|
-| pure helpers (มีเทส) | `normUser`, `validUser` (`^[a-z0-9_]{3,20}$`), `validPass` (≥ 8), `toEmail` (`<user>@users.joddee.app`), `hasData`, `decide(local, cloud, linked)` → `none/push/pull/same/ask` |
-| Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `enabled`, `init`, `signUp`, `signIn`, `signOut`, `pull`, `push`, `schedulePush` (debounce 2 วิ), `flush` (ตอน online / ตอนแอปถูกพับ), `linkedUser`/`setLinked` (localStorage `joddee-sync-linked`), getter `user`, `pending` |
+| pure helpers (มีเทส) | `normUser`, `validUser` (`^[a-z0-9_]{3,20}$`), `validPass` (≥ 8), `toEmail` (`<user>@users.joddee.app`), `hasData`, `decide(st)` → `none/push/pull/same/ask` |
+| สถานะเครื่อง | `meta()` / `setMeta(p)` / `markDirty()` เก็บใน localStorage `joddee-sync` = `{user: เจ้าของข้อมูลในเครื่อง, base: updated_at ของ cloud ที่ซิงก์ล่าสุด, dirty}` |
+| Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `enabled`, `init`, `signUp`, `signIn`, `signOut`, `head` (updated_at อย่างเดียว), `pull` → `{data, at}`, `push(s, base)` (**เขียนเฉพาะเมื่อ cloud ยังเป็น `base`** ไม่งั้นโยน `e.conflict`), `pushNow`, `schedulePush(getS, onStatus, onConflict)` (debounce 2 วิ), `flush` (ตอน online / ตอนแอปถูกพับ), `hold(true)` = ห้าม push อัตโนมัติ, getter `user`, `pending` |
 
-ลำดับตอน login / เปิดแอป: `flush` ค้าง → `pull` → `decide` → push / pull / ถามด้วย `syncSheet` (ดาวน์โหลดไฟล์สำรองฝั่งที่ถูกทับ) → `setLinked`
+กติกาซิงก์ (ห้ามทำข้อมูลหาย):
+- เทียบเวอร์ชันด้วย `updated_at` ของ cloud แบบ "เท่ากันไหม" เท่านั้น ไม่เทียบนาฬิกาเครื่อง
+- ไม่มีการเขียนทับ cloud แบบไม่ดูก่อน: push เป็น update แบบมีเงื่อนไข `updated_at = base`
+- `syncOnLogin` (index.html) รันตอน login / เปิดแอป / กลับเข้าแอป: `hold` → `head` → (ถ้า cloud เปลี่ยน) `pull` → `decide` → push / pull / ถามด้วย `syncSheet` (ดาวน์โหลดไฟล์สำรองฝั่งที่ถูกทับก่อน)
+- ปิด `syncSheet` โดยไม่เลือก = ยัง `hold` อยู่ ไม่มีอะไรถูกส่งขึ้นจนกว่าจะเลือก
+- ข้อมูลในเครื่องเป็นของบัญชีอื่น (`meta.user` ≠ คนที่ login) → ถามเสมอ
+- ออกจากระบบ: เสนอให้ล้างข้อมูลในเครื่องได้เฉพาะเมื่อซิงก์ครบแล้ว
 
 ## โครงสร้างข้อมูล
 
@@ -108,7 +115,7 @@
 }
 ```
 
-localStorage อื่น: `joddee-auth` (session ของ Supabase), `joddee-sync-linked` (user id ที่เครื่องนี้ซิงก์ด้วยแล้ว)
+localStorage อื่น: `joddee-auth` (session ของ Supabase), `joddee-sync` (สถานะซิงก์ของเครื่อง ดู `meta()`)
 
 ## สูตรหลัก (ดู `money math` + ต้น `render()`)
 

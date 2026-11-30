@@ -26,14 +26,26 @@ test('hasData', () => {
   assert.ok(hasData(withDay(1)));
   assert.ok(hasData({ ...S0, goals: [{ id: 'g' }] }));
 });
-test('both empty → none', () => assert.equal(decide(S0, null, false), 'none'));
+// decide(st): st = {userId, owner, base, dirty, localHas, cloudAt, cloudHas}
+const st = o => ({ userId: 'B', owner: null, base: null, dirty: false, localHas: false, cloudAt: null, cloudHas: false, ...o });
+
+test('both empty → none', () => assert.equal(decide(st({})), 'none'));
 test('cloud empty + local data → push', () => {
-  assert.equal(decide(withDay(5), null, false), 'push');
-  assert.equal(decide(withDay(5), S0, false), 'push');
+  assert.equal(decide(st({ localHas: true, dirty: true })), 'push');
+  assert.equal(decide(st({ localHas: true, cloudAt: 't1', cloudHas: false })), 'push');
 });
-test('local blank → pull', () => assert.equal(decide(S0, withDay(5), false), 'pull'));
-test('same updatedAt → same', () => assert.equal(decide(withDay(5), withDay(5), false), 'same'));
-test('unlinked both have data → ask', () => assert.equal(decide(withDay(9), withDay(5), false), 'ask'));
-test('linked newer local → push', () => assert.equal(decide(withDay(9), withDay(5), true), 'push'));
-test('linked newer cloud → pull', () => assert.equal(decide(withDay(5), withDay(9), true), 'pull'));
-test('missing updatedAt counts as 0', () => assert.equal(decide(withDay(undefined), withDay(9), true), 'pull'));
+test('local blank → pull', () => assert.equal(decide(st({ cloudAt: 't1', cloudHas: true })), 'pull'));
+test('unlinked both have data → ask', () => assert.equal(decide(st({ localHas: true, dirty: true, cloudAt: 't1', cloudHas: true })), 'ask'));
+test('linked, cloud unchanged, clean → same', () => assert.equal(decide(st({ owner: 'B', base: 't1', localHas: true, cloudAt: 't1' })), 'same'));
+test('linked, cloud unchanged, dirty → push', () => assert.equal(decide(st({ owner: 'B', base: 't1', dirty: true, localHas: true, cloudAt: 't1' })), 'push'));
+test('linked, cloud changed, clean → pull', () => assert.equal(decide(st({ owner: 'B', base: 't1', localHas: true, cloudAt: 't2', cloudHas: true })), 'pull'));
+test('linked, cloud changed, dirty (offline edits on two phones) → ask', () =>
+  assert.equal(decide(st({ owner: 'B', base: 't1', dirty: true, localHas: true, cloudAt: 't2', cloudHas: true })), 'ask'));
+test('decision ignores device clocks (only server version strings compared)', () =>
+  assert.equal(decide(st({ owner: 'B', base: 't9', dirty: false, localHas: true, cloudAt: 't1', cloudHas: true })), 'pull'));
+test('local data owned by another account + empty new account → ask, never copy silently', () =>
+  assert.equal(decide(st({ owner: 'A', base: 'x', localHas: true })), 'ask'));
+test('local data owned by another account + account with data → ask', () =>
+  assert.equal(decide(st({ owner: 'A', localHas: true, cloudAt: 't1', cloudHas: true })), 'ask'));
+test('linked, local emptied by user, cloud unchanged → push the deletion', () =>
+  assert.equal(decide(st({ owner: 'B', base: 't1', dirty: true, localHas: false, cloudAt: 't1' })), 'push'));
