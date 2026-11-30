@@ -33,8 +33,8 @@
 
   /* ---------- Supabase (browser only) ---------- */
   // ใส่ค่าจาก Supabase → Project Settings → API (anon key เปิดเผยได้ ความปลอดภัยอยู่ที่ RLS)
-  const SUPABASE_URL = '';
-  const SUPABASE_ANON_KEY = '';
+  const SUPABASE_URL = 'https://xslgfnzmifjvdgotigoo.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_MSk7gMu5ipt4S6XpoDyAqg_dssVlOfK';
 
   const META_KEY = 'joddee-sync';
   const PUSH_DELAY = 2000;
