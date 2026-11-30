@@ -1,6 +1,7 @@
-// จดดี service worker: app shell works offline; fonts cached after first load.
-const CACHE = 'joddee-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+// จดดี service worker: app shell works offline; fonts and supabase-js cached after first load.
+// Supabase API calls are never cached.
+const CACHE = 'joddee-v2';
+const SHELL = ['./', 'index.html', 'sync.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -18,6 +19,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.host.endsWith('.supabase.co')) return;
 
   // Page: network first so updates arrive, cache when offline.
   if (req.mode === 'navigate') {
@@ -29,8 +31,18 @@ self.addEventListener('fetch', e => {
     return;
   }
 
+  // sync.js holds the Supabase settings: network first so a changed key arrives, cache when offline.
+  if (url.origin === location.origin && url.pathname.endsWith('/sync.js')) {
+    e.respondWith(
+      fetch(req)
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('sync.js', copy)); } return res; })
+        .catch(() => caches.match('sync.js'))
+    );
+    return;
+  }
+
   // Fonts and same-origin assets: cache first, fill on miss.
-  if (url.origin === location.origin || url.host.endsWith('fonts.googleapis.com') || url.host.endsWith('fonts.gstatic.com')) {
+  if (url.origin === location.origin || url.host.endsWith('fonts.googleapis.com') || url.host.endsWith('fonts.gstatic.com') || url.host === 'cdn.jsdelivr.net') {
     e.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(res => {
         if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }

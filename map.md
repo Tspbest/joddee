@@ -2,29 +2,33 @@
 
 อ่านไฟล์นี้ก่อนเริ่มงาน แล้วเปิดเฉพาะช่วงบรรทัดที่เกี่ยวข้อง ไม่ต้องอ่าน `index.html` ทั้งไฟล์
 
-> เลขบรรทัดเป็นค่าโดยประมาณ (ณ commit `ed2c33d`) ถ้าคลาดไป ให้ `grep` หา **id** หรือ **คอมเมนต์หัวข้อ** ที่ระบุไว้แทน ซึ่งไม่ค่อยเปลี่ยน
+> เลขบรรทัดเป็นค่าโดยประมาณ (ณ branch `feat/cloud-sync`) ถ้าคลาดไป ให้ `grep` หา **id** หรือ **คอมเมนต์หัวข้อ** ที่ระบุไว้แทน ซึ่งไม่ค่อยเปลี่ยน
 > แก้โครงสร้างไฟล์เมื่อไหร่ ให้อัปเดต map นี้ด้วย
 
 ## ไฟล์ทั้งหมด
 
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `index.html` | **ทั้งแอปอยู่ที่นี่** (~657 บรรทัด): CSS + HTML + JS ในไฟล์เดียว |
-| `sw.js` | Service worker: cache แอปไว้ใช้ออฟไลน์ (`CACHE='joddee-v1'`) หน้าเว็บใช้ network ก่อน ฟอนต์และไฟล์อื่นใช้ cache ก่อน |
+| `index.html` | **แอปเกือบทั้งหมดอยู่ที่นี่** (~770 บรรทัด): CSS + HTML + JS |
+| `sync.js` | Login + ซิงก์กับ Supabase (`window.JSync`) **ใส่ `SUPABASE_URL` / `SUPABASE_ANON_KEY` ที่บรรทัด ~31** |
+| `supabase/schema.sql` | ตาราง `user_data` + Row Level Security ให้รันใน Supabase SQL Editor |
+| `tests/sync.test.cjs` | เทสฟังก์ชันล้วนใน `sync.js` รันด้วย `node --test tests/` |
+| `sw.js` | Service worker: cache แอปไว้ใช้ออฟไลน์ (`CACHE='joddee-v2'`) หน้าเว็บกับ `sync.js` ใช้ network ก่อน, ฟอนต์/CDN/ไฟล์อื่นใช้ cache ก่อน, ไม่ cache `*.supabase.co` |
 | `manifest.webmanifest` | ข้อมูล PWA (ชื่อ สี ไอคอน) |
 | `icon.svg`, `icon-180/192/512.png` | ไอคอนแอป |
 | `PRODUCT.md` | ผู้ใช้คือใคร ปัญหาอะไร หลักการออกแบบ **อ่านก่อนตัดสินใจเรื่อง UX หรือสูตรเงิน** |
-| `README.md` | คำอธิบายสั้น |
-| `spike/`, `.impeccable/`, `.claude/` | ไฟล์ทดลองและเครื่องมือ (อยู่ใน `.gitignore`) ไม่ใช่ส่วนของแอป |
+| `README.md` | คำอธิบายสั้น + วิธีตั้งค่า Supabase + งานแอดมิน |
+| `docs/superpowers/` | design และแผนลงมือของฟีเจอร์ซิงก์ |
+| `spike/`, `.impeccable/`, `.claude/`, `.superpowers/` | ไฟล์ทดลองและเครื่องมือ ไม่ใช่ส่วนของแอป |
 
 ## `index.html` แบ่งเป็น 3 ส่วน
 
-### 1. CSS (`<style>` บรรทัด ~18–229)
+### 1. CSS (`<style>` บรรทัด ~18–231)
 
 | บรรทัด | ส่วน | หา |
 |---|---|---|
 | 19–30 | Design tokens: สี ฟอนต์ ระยะห่าง มุมโค้ง | `:root{` |
-| 31–43 | พื้นฐาน body, `.fig` (ฟอนต์ตัวเลข), `.wrap` | |
+| 31–43 | พื้นฐาน body, `.fig` (ฟอนต์ตัวเลข), `.wrap`, `[hidden]` | |
 | 45–57 | หัวแอป + ปุ่มเลื่อนวัน | `/* header */` |
 | 59–84 | Hero: ตัวเลข "ใช้ได้วันนี้" + แถบมอเตอร์ไซค์วิ่ง | `/* hero */` |
 | 86–91 | กรอบ section / panel | `/* sections */` |
@@ -32,48 +36,65 @@
 | 136–147 | สรุปวันนี้ | `/* summary */` |
 | 149–155 | กราฟแท่งรายเดือน | `/* month */` |
 | 157–175 | การ์ดเป้าหมาย | `/* goals */` |
-| 177–186 | ช่องกรอก `.field`, `.lbl`, `.form` | `/* fields */` |
-| 188–199 | ตั้งค่า + footer | `/* settings */` |
-| 201–217 | Bottom sheet (`<dialog>`) | `/* sheet (dialog) */` |
-| 219–228 | Toast + reduced-motion | `/* toast */` |
+| 177–186 | ช่องกรอก `.field`, `.lbl`, `.form`, `.full` | `/* fields */` |
+| 188–201 | ตั้งค่า (รวม `#acctMsg`) + footer | `/* settings */` |
+| 203–219 | Bottom sheet (`<dialog>`) | `/* sheet (dialog) */` |
+| 221–230 | Toast + reduced-motion | `/* toast */` |
 
 สีประเภทรายการ: `--c-income` เขียว, `--c-credit` ม่วง, `--c-fuel` ส้ม, `--c-other` แดง
 
-### 2. HTML (บรรทัด ~231–387)
+### 2. HTML (บรรทัด ~233–416)
 
 | บรรทัด | ส่วนบนหน้าจอ | id สำคัญ |
 |---|---|---|
-| 232–238 | SVG symbol (มอเตอร์ไซค์, ลูกศร) | `#scooter`, `#chev` |
-| 241–251 | หัวแอป + เลือกวัน | `prev`, `next`, `dateLabel` |
-| 253–266 | Hero "ใช้ได้วันนี้" | `spendable`, `status`, `laneFill`, `rider`, `pct`, `netMeta`, `needMeta`, `setupGoal` |
-| 268–286 | บันทึกรายการ | `seg` (แท็บ `data-t`), `addForm`, `amount`, `quick`, `list`, `countLbl` |
-| 288–301 | สรุปวันนี้ | `bIncome`, `bCost`, `bNet`, `bSave`, `bSpend`, `commit`, `commitHint` |
-| 303–314 | เดือนนี้ | `bars`, `lastDay`, `mNet`, `mSaved`, `mDays`, `monthLbl` |
-| 316–320 | เป้าหมายเก็บเงิน | `goals`, `addGoal`, `goalCount` |
-| 322–343 | ตั้งค่าและสำรองข้อมูล (`<details>`) | `pCredit`, `pFuel`, `savePresets`, `exportBtn`, `importBtn`, `importFile`, `backupNote` |
-| 349–368 | Sheet แก้ไขรายการ | `entrySheet`, `entryForm`, `eTypes`, `eAmt`, `eMemo`, `eDelete` |
-| 370–384 | Sheet เป้าหมาย | `goalSheet`, `goalForm`, `gName`, `gAmt`, `gPeriod`, `gPreview`, `gDelete` |
-| 386–387 | Toast + confetti | `toast`, `toastMsg`, `toastBtn`, `confetti` |
+| 234–240 | SVG symbol (มอเตอร์ไซค์, ลูกศร) | `#scooter`, `#chev` |
+| 243–253 | หัวแอป + เลือกวัน | `prev`, `next`, `dateLabel` |
+| 255–268 | Hero "ใช้ได้วันนี้" | `spendable`, `status`, `laneFill`, `rider`, `pct`, `netMeta`, `needMeta`, `setupGoal` |
+| 270–288 | บันทึกรายการ | `seg` (แท็บ `data-t`), `addForm`, `amount`, `quick`, `list`, `countLbl` |
+| 290–303 | สรุปวันนี้ | `bIncome`, `bCost`, `bNet`, `bSave`, `bSpend`, `commit`, `commitHint` |
+| 305–316 | เดือนนี้ | `bars`, `lastDay`, `mNet`, `mSaved`, `mDays`, `monthLbl` |
+| 318–322 | เป้าหมายเก็บเงิน | `goals`, `addGoal`, `goalCount` |
+| 324–361 | บัญชี ตั้งค่า และสำรองข้อมูล (`<details id="settings">`) | |
+| 327–341 | ↳ บัญชีและซิงก์ (ซ่อนถ้ายังไม่ใส่ key) | `acct`, `acctOut` (form), `aUser`, `aPass`, `signInBtn`, `signUpBtn`, `acctMsg`, `acctHelp`, `acctIn`, `acctName`, `syncStatus`, `signOutBtn` |
+| 342–360 | ↳ ปุ่มลัด + สำรองข้อมูล + ติดตั้ง | `pCredit`, `pFuel`, `savePresets`, `exportBtn`, `importBtn`, `importFile`, `backupNote` |
+| 363 | Footer | `foot` |
+| 367–386 | Sheet แก้ไขรายการ | `entrySheet`, `entryForm`, `eTypes`, `eAmt`, `eMemo`, `eDelete` |
+| 388–402 | Sheet เป้าหมาย | `goalSheet`, `goalForm`, `gName`, `gAmt`, `gPeriod`, `gPreview`, `gDelete` |
+| 404–413 | Sheet ข้อมูลไม่ตรงกัน (เครื่อง vs บัญชี) | `syncSheet`, `useLocal`, `useCloud` |
+| 415–416 | Toast + confetti | `toast`, `toastMsg`, `toastBtn`, `confetti` |
 
-### 3. JavaScript (`<script>` บรรทัด ~389–655)
+### 3. JavaScript (บรรทัด ~418–767)
 
 | บรรทัด | ส่วน | ฟังก์ชัน / ตัวแปร |
 |---|---|---|
-| 390–397 | **Storage** | `KEY='joddee-v1'`, `blank()`, `load()`, `save()`, state หลัก `S` |
-| 399–409 | Helpers | `$`, `fmt` (฿), `iso` (วันที่ → `YYYY-MM-DD`), `esc`, `NAME`, `ORDER`, `uid`, `reduced`; สถานะ UI `cur` (วันที่ดูอยู่), `tab`, `newId` |
-| 411–424 | **สูตรเงิน** | `periodKey`, `daysLeft`, `savedIn`, `dailyNeed`, `dayTotals` |
-| 426–490 | `render()` วาดทั้งหน้า | แบ่งย่อย `/* hero */` ~439, `/* logging */` ~454, `/* summary */` ~477 |
-| 492–505 | `renderMonth(d)` | กราฟแท่ง + สถิติเดือน |
-| 507–521 | `renderGoals(d)` | การ์ดเป้าหมาย |
-| 523–535 | **Actions** | `stamp()`, `addEntry(t,amt)`, `commitToday()` (กดอีกครั้ง = ยกเลิก) |
-| 537–557 | Sheet แก้ไขรายการ | `openEntry(id)`, submit/ลบ ของ `entryForm` |
-| 558–590 | Sheet เป้าหมาย | `openGoal(id)`, `goalPreview()`, submit/ลบ ของ `goalForm`, ปิด dialog |
-| 591–611 | สำรองข้อมูล | export JSON, import (`importFile`), `renderBackupNote()` |
-| 613–621 | `toast(msg,action,fn)` | มีปุ่ม action (เช่น เลิกทำ) ได้ |
-| 622–636 | Motion | `animateNum(id,to)`, `confetti()` |
-| 638–655 | **Wiring** | ผูก event ปุ่มทั้งหมด, ข้ามเที่ยงคืน (`visibilitychange`), ลงทะเบียน service worker |
+| 418–419 | โหลด supabase-js (CDN, async) + `sync.js` | |
+| 421–433 | **Storage** | `KEY='joddee-v1'`, `blank()`, `load()`, `SYNC` (= `JSync` หรือ null), `save({fromCloud})` ตั้ง `S.updatedAt` + สั่ง push, state หลัก `S` |
+| 435–445 | Helpers | `$`, `fmt` (฿), `iso` (วันที่ → `YYYY-MM-DD`), `esc`, `NAME`, `ORDER`, `uid`, `reduced`; สถานะ UI `cur` (วันที่ดูอยู่), `tab`, `newId` |
+| 447–460 | **สูตรเงิน** | `periodKey`, `daysLeft`, `savedIn`, `dailyNeed`, `dayTotals` |
+| 462–526 | `render()` วาดทั้งหน้า | แบ่งย่อย `/* hero */` ~475, `/* logging */` ~490, `/* summary */` ~513 |
+| 528–541 | `renderMonth(d)` | กราฟแท่ง + สถิติเดือน |
+| 543–557 | `renderGoals(d)` | การ์ดเป้าหมาย |
+| 559–571 | **Actions** | `stamp()`, `addEntry(t,amt)`, `commitToday()` (กดอีกครั้ง = ยกเลิก) |
+| 573–593 | Sheet แก้ไขรายการ | `openEntry(id)`, submit/ลบ ของ `entryForm` |
+| 594–626 | Sheet เป้าหมาย | `openGoal(id)`, `goalPreview()`, submit/ลบ ของ `goalForm` (ต้องมี submitter `value=save`), ปิด dialog |
+| 627–650 | สำรองข้อมูล | `downloadBackup(data,label)`, export, import (`importFile`), `renderBackupNote()` |
+| 652–724 | **บัญชี + ซิงก์** | `renderSyncStatus`, `renderAccount`, `applyCloud`, `askSide`, `syncOnLogin`, `doAuth('in'|'up')`, sign out, เริ่มตอน `load` และซิงก์ใหม่ตอนกลับเข้าแอป |
+| 726–733 | `toast(msg,action,fn)` | มีปุ่ม action (เช่น เลิกทำ) ได้ |
+| 735–749 | Motion | `animateNum(id,to)`, `confetti()` |
+| 751–767 | **Wiring** | ผูก event ปุ่มทั้งหมด, ข้ามเที่ยงคืน (`visibilitychange`), ลงทะเบียน service worker |
 
-## โครงสร้างข้อมูล (`S` ใน localStorage key `joddee-v1`)
+## `sync.js`
+
+| ส่วน | ฟังก์ชัน |
+|---|---|
+| pure helpers (มีเทส) | `normUser`, `validUser` (`^[a-z0-9_]{3,20}$`), `validPass` (≥ 8), `toEmail` (`<user>@users.joddee.app`), `hasData`, `decide(local, cloud, linked)` → `none/push/pull/same/ask` |
+| Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `enabled`, `init`, `signUp`, `signIn`, `signOut`, `pull`, `push`, `schedulePush` (debounce 2 วิ), `flush` (ตอน online / ตอนแอปถูกพับ), `linkedUser`/`setLinked` (localStorage `joddee-sync-linked`), getter `user`, `pending` |
+
+ลำดับตอน login / เปิดแอป: `flush` ค้าง → `pull` → `decide` → push / pull / ถามด้วย `syncSheet` (ดาวน์โหลดไฟล์สำรองฝั่งที่ถูกทับ) → `setLinked`
+
+## โครงสร้างข้อมูล
+
+`S` ใน localStorage key `joddee-v1` และในคอลัมน์ `user_data.data` บน Supabase:
 
 ```js
 {
@@ -82,9 +103,12 @@
   goals:     [ {id, name, amount, period:'month'|'year', saved:{ "YYYY-MM-DD": บาท }} ],
   committed: { "YYYY-MM-DD": ยอดที่กันเข้าเป้าวันนั้น },
   presets:   { credit, fuel },   // ปุ่มลัด
-  lastBackup?                     // เวลาที่ export ล่าสุด
+  lastBackup?,                    // เวลาที่ export ล่าสุด
+  updatedAt                       // เวลาแก้ล่าสุด (ms) ใช้ตัดสินทิศทางซิงก์
 }
 ```
+
+localStorage อื่น: `joddee-auth` (session ของ Supabase), `joddee-sync-linked` (user id ที่เครื่องนี้ซิงก์ด้วยแล้ว)
 
 ## สูตรหลัก (ดู `money math` + ต้น `render()`)
 
@@ -104,11 +128,14 @@
 | ข้อความสถานะใต้ตัวเลขใหญ่ | `render()` ส่วน `/* hero */` (`#status`) |
 | ปุ่มลัดจำนวนเงิน | `render()` ส่วน `/* logging */` (`#quick`) + ตั้งค่า `pCredit`/`pFuel` |
 | เพิ่มฟิลด์ในเป้าหมาย | HTML `goalSheet`, JS `openGoal` / submit `goalForm`, `renderGoals` |
-| เปลี่ยนรูปแบบข้อมูลที่บันทึก | `blank()`, `load()` + ต้องรองรับข้อมูลเก่าและไฟล์ backup (import ใช้ `Object.assign(blank(),data)`) |
+| เปลี่ยนรูปแบบข้อมูลที่บันทึก | `blank()`, `load()` + ต้องรองรับข้อมูลเก่า ไฟล์ backup และข้อมูลบน cloud (import/pull ใช้ `Object.assign(blank(),data)`) |
+| ใส่ / เปลี่ยน Supabase project | `sync.js` ค่าคงที่ `SUPABASE_URL`, `SUPABASE_ANON_KEY` |
+| แก้ login / กติกา username / การซิงก์ | `sync.js` (+ เทสใน `tests/sync.test.cjs`), UI ที่ JS `/* account + sync */` และ HTML `#acct`, `#syncSheet` |
+| สิทธิ์ในฐานข้อมูล | `supabase/schema.sql` แล้วรันใหม่ใน SQL Editor |
 | แอนิเมชัน | CSS hero/`.rider`, JS `animateNum`, `confetti` |
 | ออฟไลน์ / อัปเดตไม่ขึ้น | `sw.js` เปลี่ยนชื่อ `CACHE` เพื่อบังคับล้าง cache; ถ้าเพิ่มไฟล์ใหม่ให้ใส่ใน `SHELL` |
 
-## รันดูในเครื่อง
+## รันดูในเครื่อง / เทส
 
 เปิดผ่าน HTTP (service worker ไม่ทำงานบน `file://`):
 
@@ -117,3 +144,7 @@ python3 -m http.server 5178
 ```
 
 แล้วเปิด http://localhost:5178
+
+```bash
+node --test tests/
+```
