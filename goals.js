@@ -42,7 +42,8 @@
   function savedIn(g, d, beforeToday) {
     const r = periodRange(g, d), a = iso(r.start), b = iso(r.end), t = iso(day(d));
     let s = 0;
-    for (const [k, v] of Object.entries(g.saved || {})) if (k >= a && k <= b && (!beforeToday || k < t)) s += v;
+    for (const m of [g.saved, g.bonus]) // bonus = เงินที่โอนเพิ่มจากรางวัลภารกิจ
+      for (const [k, v] of Object.entries(m || {})) if (k >= a && k <= b && (!beforeToday || k < t)) s += v;
     return s;
   }
 
@@ -61,13 +62,61 @@
     return out;
   }
 
+  // สุ่มแบบคงที่: seed เดิม = ผลเดิมทุกครั้ง (รายการโอนไม่สลับไปมาทุกครั้งที่เปิดแอป)
+  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; }
+  function rng(seed) {
+    let a = hash(String(seed));
+    return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  // แบ่งเงินเก็บของวันลงแค่ไม่เกิน max กอง (สุ่มตามวัน) ยอดรวมเท่ากับ allocate
+  // กองที่วันนี้ไม่ได้ เป้ารายวันจะสูงขึ้นเองในวันถัดไป ทุกกองจึงครบเมื่อถึงกำหนด
+  // กองที่เหลือ ≤ 3 วันจะครบกำหนดต้องได้เสมอ (แม้จะเกิน max)
+  // คืน [{id, name, amt}] เป็นบาทเต็ม เรียงจากมากไปน้อย
+  function spread(goals, d, net, max) {
+    const list = goals.map(g => ({ g, dn: dailyNeed(g, d), room: Math.max(0, g.amount - savedIn(g, d, true)), left: daysLeft(g, d) })).filter(x => x.dn > 0);
+    const total = Math.round(Math.min(Math.max(0, net), list.reduce((a, x) => a + x.dn, 0)));
+    if (total <= 0) return [];
+    let chosen;
+    if (!max || list.length <= max) chosen = list.slice();
+    else {
+      const r = rng(iso(day(d)) + '|' + list.map(x => x.g.id).join(','));
+      chosen = list.filter(x => x.left <= 3);
+      const pool = list.filter(x => x.left > 3);
+      while (chosen.length < max && pool.length) {
+        let w = pool.reduce((a, x) => a + x.dn, 0) * r(), i = 0;
+        while (i < pool.length - 1 && (w -= pool[i].dn) > 0) i++;
+        chosen.push(pool.splice(i, 1)[0]);
+      }
+    }
+    // แบ่งตามสัดส่วนเป้ารายวัน ไม่เกินยอดที่กองยังขาด ส่วนเกินไหลไปกองอื่น
+    const amt = new Map(); let rest = total;
+    for (const set of [chosen, list]) {
+      for (let pass = 0; pass < 4 && rest > 0.5; pass++) {
+        const open = set.filter(x => x.room - (amt.get(x) || 0) > 0.5);
+        const w = open.reduce((a, x) => a + x.dn, 0); if (!w) break;
+        let given = 0;
+        for (const x of open) {
+          const cur = amt.get(x) || 0, add = Math.min(x.room - cur, rest * x.dn / w);
+          amt.set(x, cur + add); given += add;
+        }
+        rest -= given;
+      }
+    }
+    // ปัดเป็นบาทเต็มโดยให้ผลรวมคงเดิม
+    const xs = [...amt].map(([x, v]) => ({ x, v, f: Math.floor(v) }));
+    let diff = Math.round(xs.reduce((a, y) => a + y.v, 0)) - xs.reduce((a, y) => a + y.f, 0);
+    xs.sort((p, q) => (q.v - q.f) - (p.v - p.f)).forEach(y => { if (diff > 0) { y.f++; diff--; } });
+    return xs.filter(y => y.f > 0).map(y => ({ id: y.x.g.id, name: y.x.g.name, amt: y.f })).sort((p, q) => q.amt - p.amt);
+  }
+
   function periodLabel(g) {
     if (g.period === 'month') return 'รายเดือน';
     if (g.period === 'year') return 'รายปี';
     return (g.repeat ? 'ทุก ' : '') + g.months + ' เดือน';
   }
 
-  const api = { iso, parse, addMonths, periodRange, daysLeft, savedIn, dailyNeed, allocate, periodLabel };
+  const api = { iso, parse, addMonths, periodRange, daysLeft, savedIn, dailyNeed, allocate, spread, rng, periodLabel };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.JGoals = api;
 })(typeof self !== 'undefined' ? self : this);

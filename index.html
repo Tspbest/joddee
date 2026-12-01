@@ -153,6 +153,37 @@ input[type=number]{-moz-appearance:textfield}
 .xfer p{margin:0;font-size:14px;color:var(--muted)}
 .hint{margin:var(--s2) 0 0;font-size:13px;color:var(--muted);text-align:center}
 
+/* missions */
+.miss{list-style:none;margin:0;padding:0}
+.miss li{padding:var(--s3) 0}
+.miss li+li{border-top:1px solid var(--line)}
+.miss-hd{display:flex;align-items:center;gap:var(--s2);font-size:15px}
+.miss-hd span{flex:1;min-width:0}
+.tag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;margin-right:6px;white-space:nowrap}
+.tag.week{background:rgba(34,195,184,.14);color:#7fe9e0}
+.tag.month{background:rgba(165,151,255,.16);color:#c9c0ff}
+.tag.rand{background:rgba(255,190,85,.14);color:#ffd590}
+.miss .gbar{margin:var(--s2) 0 6px}
+.miss .gbar i{background:var(--teal)}
+.miss li.done .gbar i{background:var(--lime)}
+.miss-ft{font-size:13px;color:var(--muted)}
+.miss .open{height:36px;padding:0 var(--s3);font-size:14px;animation:pulse 1.6s var(--ease) infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.miss .got{font-size:13px;color:var(--lime);white-space:nowrap}
+.badges{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.badges b{font-size:20px;letter-spacing:2px;font-weight:400}
+.reward{text-align:center;padding:var(--s2) 0}
+.r-ico{font-size:64px;line-height:1.2}
+.r-ico.pop{animation:pop .6s var(--ease)}
+@keyframes pop{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+.r-main{margin:var(--s3) 0 0;font-size:20px;font-weight:600}
+.r-sub{margin:var(--s2) 0 0;font-size:14px;color:var(--soft)}
+.qrow{display:grid;grid-template-columns:1fr 1fr 40px;grid-template-areas:"n n x" "t a a";gap:var(--s2);align-items:center;
+  padding-bottom:var(--s3);margin-bottom:var(--s3);border-bottom:1px solid var(--line)}
+.qrow>input:first-child{grid-area:n} .qrow select{grid-area:t} .qrow>input[type=number]{grid-area:a} .qrow>button{grid-area:x}
+.qrow .field{padding:0 var(--s3)}
+.qrow select.field{background-position:right 10px center}
+
 /* month */
 .bars{display:flex;align-items:flex-end;gap:2px;height:72px;margin:var(--s2) 0 var(--s1)}
 .bars i{flex:1;min-height:2px;border-radius:2px 2px 0 0;background:var(--raise-2);transition:height .8s var(--ease)}
@@ -310,6 +341,14 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </div>
   </section>
 
+  <section class="sec" aria-labelledby="h-miss">
+    <div class="sec-h"><h3 id="h-miss">ภารกิจ</h3><span id="missLbl"></span></div>
+    <div class="panel">
+      <ul class="miss" id="miss"></ul>
+      <p class="badges" id="badges" hidden></p>
+    </div>
+  </section>
+
   <section class="sec" aria-labelledby="h-month">
     <div class="sec-h"><h3 id="h-month">เดือนนี้</h3><span id="monthLbl"></span></div>
     <div class="panel">
@@ -348,9 +387,18 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         </div>
       </div>
 
-      <h4>ปุ่มลัดค่าใช้จ่ายประจำ</h4>
-      <div><label class="lbl" for="pFuel">ค่าน้ำมัน</label><input class="field fig" id="pFuel" type="number" min="0" inputmode="decimal" placeholder="฿"></div>
-      <button class="btn sub wide" id="savePresets" style="margin-top:var(--s2)">บันทึกปุ่มลัด</button>
+      <h4>ปุ่มลัดค่าใช้จ่าย</h4>
+      <div id="qEdit"></div>
+      <div class="row2">
+        <button type="button" class="btn sub" id="qAdd">+ เพิ่มปุ่ม</button>
+        <button type="button" class="btn" id="savePresets">บันทึกปุ่มลัด</button>
+      </div>
+      <p>ตั้งชื่อ ประเภท และจำนวนเงินได้ ปุ่มที่ไม่ใส่จำนวนเงินจะถูกลบ</p>
+
+      <h4>โอนเข้ากองเงินเก็บ</h4>
+      <label class="lbl" for="xMax">จำนวนกองที่ต้องโอนต่อวัน</label>
+      <select class="field" id="xMax"><option value="2">ไม่เกิน 2 กอง (สุ่มกอง)</option><option value="3">ไม่เกิน 3 กอง (สุ่มกอง)</option><option value="0">ทุกกองทุกวัน</option></select>
+      <p>แอปสุ่มกองที่ต้องโอนแต่ละวัน ยอดรวมเท่าเดิม กองไหนวันนี้ไม่ได้ วันหลังจะได้มากขึ้นเอง ถึงกำหนดทุกกองมีเงินครบ (กองที่ใกล้ครบกำหนดได้ก่อนเสมอ)</p>
 
       <h4>สำรองข้อมูล</h4>
       <div class="row2">
@@ -420,16 +468,33 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </form>
 </dialog>
 
+<dialog id="rewardSheet" aria-labelledby="rTitle">
+  <form method="dialog" id="rewardForm">
+    <div class="sheet-h"><h3 id="rTitle">รางวัลภารกิจ</h3><button type="button" class="close" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="reward"><div class="r-ico" id="rIco">🎁</div><p class="r-main" id="rMain"></p><p class="r-sub" id="rSub"></p></div>
+    <div class="sheet-actions">
+      <button class="btn wide" value="ok">เยี่ยม</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn"></button></div>
 <canvas id="confetti"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" async></script>
 <script src="goals.js"></script>
 <script src="sync.js"></script>
+<script src="missions.js"></script>
 <script>
 /* ---------- storage ---------- */
 const KEY='joddee-v1';
-const blank=()=>({v:1,days:{},goals:[],committed:{},presets:{fuel:0}});
+const blank=()=>({v:1,days:{},goals:[],committed:{},presets:{fuel:0},quick:[],xferMax:3,missions:{claimed:{},badges:[],stars:0}});
+// fill fields added after v1 (old data, backups, cloud). No save(): defaults are deterministic, so phones don't conflict
+function upgrade(){
+  if(!Array.isArray(S.quick))S.quick=S.presets?.fuel?[{id:'fuel',name:'ค่าน้ำมัน',t:'fuel',amt:+S.presets.fuel}]:[];
+  if(S.xferMax==null)S.xferMax=3;
+  S.missions??={};S.missions.claimed??={};S.missions.badges??=[];S.missions.stars??=0;
+}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.days?s:null}catch(e){return null}}
 let storageOk=true;
 const SYNC=self.JSync||null; // null if sync.js failed to load (offline, not cached)
@@ -454,7 +519,28 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur=new Date(); let tab='income'; let newId=null;
 
 /* ---------- money math ---------- */
-const {daysLeft,savedIn,dailyNeed,allocate,periodRange,periodLabel}=JGoals; // goals.js (tested)
+const {daysLeft,savedIn,dailyNeed,spread,periodRange,periodLabel}=JGoals; // goals.js (tested)
+const plan=(d,net)=>spread(S.goals,d,net,S.xferMax??3);   // today's transfers: at most xferMax pots, random per day
+const bonusOn=key=>S.goals.reduce((a,g)=>a+(g.bonus?.[key]||0),0); // hidden reward savings recorded that day
+/* hidden reward savings: an unpaid reward amount is quietly added to today's transfer (never shown as a reward),
+   only when today's profit covers the normal set-aside plus it; otherwise it waits for another day */
+const hideAmt=c=>c.hide||(c.type==='save'&&!c.paid?c.amt:0);   // 'save' = rewards from the first version
+function fitHidden(key,room){
+  if(key!==iso(new Date())||!S.goals.length)return[];
+  const out=[];
+  for(const c of Object.values(S.missions.claimed))if(!c.paid&&hideAmt(c)&&(c.due||'')<=key&&hideAmt(c)<=room){out.push(c);room-=hideAmt(c)}
+  return out;
+}
+function extraFor(key,net,base){
+  if(S.committed[key])return bonusOn(key);
+  return fitHidden(key,Math.max(0,Math.round(net))-base).reduce((a,c)=>a+hideAmt(c),0);
+}
+// fold the hidden amount into the biggest transfer of the day so it looks like a normal set-aside
+function withExtra(xs,extra){
+  if(!extra)return xs;xs=xs.map(x=>({...x}));
+  if(xs.length)xs[0].amt+=extra;else{const p=openPots()[0]||S.goals[0];xs.push({id:p.id,name:p.name,amt:extra})}
+  return xs;
+}
 function dayTotals(key){
   const items=S.days[key]||[];let inc=0,cost=0;
   for(const i of items){if(i.t==='income')inc+=i.amt;else if(NAME[i.t])cost+=i.amt}
@@ -465,8 +551,8 @@ function dayTotals(key){
 function render(){
   const d=cur,key=iso(d),today=iso(new Date());
   const {items,inc,cost,net}=dayTotals(key);
-  const need=S.goals.reduce((a,g)=>a+dailyNeed(g,d),0);
-  const saveAmt=Math.min(Math.max(net,0),need),spend=net-need;
+  const need0=S.goals.reduce((a,g)=>a+dailyNeed(g,d),0),base=Math.round(Math.min(Math.max(net,0),need0));
+  const extra=extraFor(key,net,base),need=need0+extra,saveAmt=base+extra,spend=net-need;
   const pct=need>0?Math.max(0,net/need):(net>0?1:0),p=Math.min(pct,1);
   const hasGoals=S.goals.length>0;
 
@@ -493,10 +579,11 @@ function render(){
   $('thumb').style.transform=`translateX(calc(${ORDER.indexOf(tab)} * (100% + 4px)))`;
   document.querySelectorAll('#seg button').forEach(b=>{const on=b.dataset.t===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   const q=$('quick');q.innerHTML='';
-  for(const t of ['fuel'])if(S.presets[t]){const b=document.createElement('button');b.type='button';
-    b.innerHTML=`<i class="dot d-${t}"></i>${NAME[t]} <span class="fig">${fmt(S.presets[t])}</span>`;b.onclick=()=>addEntry(t,S.presets[t]);q.append(b)}
-  if(!S.presets.fuel){const b=document.createElement('button');b.type='button';b.textContent='+ ตั้งปุ่มลัดค่าน้ำมัน';
-    b.onclick=()=>{$('settings').open=true;$('pFuel').focus()};q.append(b)}
+  for(const p of S.quick){const b=document.createElement('button');b.type='button';
+    b.innerHTML=`<i class="dot d-${p.t}"></i>${esc(p.name)} <span class="fig">${fmt(p.amt)}</span>`;
+    b.onclick=()=>addEntry(p.t,p.amt,p.name!==NAME[p.t]?p.name:'');q.append(b)}
+  {const b=document.createElement('button');b.type='button';b.textContent=S.quick.length?'แก้ไขปุ่มลัด':'+ ตั้งปุ่มลัดค่าใช้จ่าย';
+    b.onclick=()=>{$('settings').open=true;$('settings').scrollIntoView({behavior:reduced()?'auto':'smooth'});setTimeout(()=>$('qEdit').querySelector('input')?.focus(),300)};q.append(b)}
 
   $('countLbl').textContent=items.length?`${items.length} รายการ`:'';
   const list=$('list');list.innerHTML='';
@@ -521,14 +608,14 @@ function render(){
   cb.textContent=committed?`เก็บเข้าเป้าแล้ว ${fmt(committed)} · แตะเพื่อยกเลิก`:`เก็บเงินวันนี้เข้าเป้า ${fmt(saveAmt)}`;
   cb.disabled=!committed&&saveAmt<=0;
   // which savings pot gets how much today (actual amounts once committed)
-  const xs=committed?S.goals.filter(g=>g.saved?.[key]>0).map(g=>({name:g.name,amt:g.saved[key]})):allocate(S.goals,d,net);
+  const xs=committed?S.goals.map(g=>({name:g.name,amt:(g.saved?.[key]||0)+(g.bonus?.[key]||0)})).filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt):withExtra(plan(d,net),extra);
   $('xfer').hidden=!hasGoals;$('xferNone').hidden=xs.length>0;
   $('xferH').textContent=committed?'โอนเข้ากองเงินเก็บแล้ว':'ต้องโอนเข้ากองเงินเก็บ';
   $('xferList').innerHTML=xs.map(x=>`<li><span>${esc(x.name)}</span><span class="fig">${fmt(x.amt)}</span></li>`).join('');
 
+  renderMissions();
   renderMonth(d);
   renderGoals(d);
-  $('pFuel').value=S.presets.fuel||'';
   render.ready=true;
 }
 
@@ -569,15 +656,20 @@ function renderGoals(d){
 
 /* ---------- actions ---------- */
 function stamp(){const now=new Date(),d=new Date(cur);d.setHours(now.getHours(),now.getMinutes(),now.getSeconds());return d.getTime()}
-function addEntry(t,amt){
-  const e={id:uid(),t,amt:+amt,ts:stamp()};(S.days[iso(cur)]??=[]).push(e);newId=e.id;save();render();
-  toast(`เพิ่ม${NAME[t]} ${fmt(amt)}`,'เลิกทำ',()=>{const k=iso(cur);S.days[k]=(S.days[k]||[]).filter(x=>x.id!==e.id);save();render()});
+function addEntry(t,amt,memo){
+  const e={id:uid(),t,amt:+amt,ts:stamp()};if(memo)e.memo=memo;(S.days[iso(cur)]??=[]).push(e);newId=e.id;save();render();
+  toast(`เพิ่ม${memo||NAME[t]} ${fmt(amt)}`,'เลิกทำ',()=>{const k=iso(cur);S.days[k]=(S.days[k]||[]).filter(x=>x.id!==e.id);save();render()});
 }
 function commitToday(){
   const d=cur,key=iso(d);
-  if(S.committed[key]){S.goals.forEach(g=>{if(g.saved)delete g.saved[key]});delete S.committed[key];save();render();return}
-  let total=0;
-  for(const x of allocate(S.goals,d,dayTotals(key).net)){const g=S.goals.find(g=>g.id===x.id);(g.saved??={})[key]=x.amt;total+=x.amt}
+  if(S.committed[key]){
+    S.goals.forEach(g=>{if(g.saved)delete g.saved[key];if(g.bonus)delete g.bonus[key]});
+    Object.values(S.missions.claimed).forEach(c=>{if(c.paid===key)delete c.paid});
+    delete S.committed[key];save();render();return}
+  let total=0;const net=dayTotals(key).net,xs=plan(d,net);
+  const base=xs.reduce((a,x)=>a+x.amt,0),fits=fitHidden(key,Math.max(0,Math.round(net))-base),extra=fits.reduce((a,c)=>a+hideAmt(c),0);
+  if(extra){const g=S.goals.find(g=>g.id===(xs[0]?.id||(openPots()[0]||S.goals[0]).id));(g.bonus??={})[key]=(g.bonus[key]||0)+extra;fits.forEach(c=>c.paid=key);total+=extra}
+  for(const x of xs){const g=S.goals.find(g=>g.id===x.id);(g.saved??={})[key]=x.amt;total+=x.amt}
   S.committed[key]=total;save();render();toast(`เก็บเข้าเป้าแล้ว ${fmt(total)}`);
 }
 
@@ -661,7 +753,7 @@ $('importFile').onchange=async e=>{
   try{const data=JSON.parse(await f.text());
     if(!data||typeof data.days!=='object'||!Array.isArray(data.goals))throw new Error('bad');
     if(!confirm('นำเข้าไฟล์นี้? ข้อมูลปัจจุบันในเครื่องจะถูกแทนที่ทั้งหมด'))return;
-    const prevS=S;S=Object.assign(blank(),data);dropCredit();save();render();renderBackupNote();
+    const prevS=S;S=Object.assign(blank(),data);upgrade();dropCredit();save();render();renderBackupNote();
     toast('นำเข้าข้อมูลแล้ว','เลิกทำ',()=>{S=prevS;save();render();renderBackupNote()});
   }catch(err){toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของจดดี')}
 };
@@ -691,7 +783,7 @@ function renderAccount(){
 }
 // replace local S with the account's copy and link this device to it
 function useCloud(cloud,u){
-  S=Object.assign(blank(),cloud?.data||{});save({fromCloud:true});
+  S=Object.assign(blank(),cloud?.data||{});upgrade();save({fromCloud:true});
   SYNC.setMeta({user:u.id,base:cloud?.at||null,dirty:false});dropCredit();render();renderBackupNote();   // dropCredit after setMeta so its save() stays dirty and syncs
 }
 function askSide(cloudData,foreign){
@@ -758,6 +850,65 @@ addEventListener('load',async()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC?.user)syncOnLogin()});
 
+/* quick-button editor (settings) */
+const QT={fuel:'น้ำมัน',other:'อื่นๆ',income:'รายได้'};
+function qRow(p={}){
+  const r=document.createElement('div');r.className='qrow';
+  r.innerHTML=`<input class="field" maxlength="20" placeholder="ชื่อ เช่น ข้าวเที่ยง" aria-label="ชื่อปุ่ม" value="${esc(p.name||'')}">
+    <select class="field" aria-label="ประเภท">${Object.keys(QT).map(t=>`<option value="${t}"${p.t===t?' selected':''}>${QT[t]}</option>`).join('')}</select>
+    <input class="field fig" type="number" min="0" step="any" inputmode="decimal" placeholder="฿" aria-label="จำนวนเงิน" value="${p.amt||''}">
+    <button type="button" class="close" aria-label="ลบปุ่มนี้"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  r.querySelector('button').onclick=()=>r.remove();return r;
+}
+function renderQuickEdit(){
+  const q=$('qEdit');q.innerHTML='';
+  (S.quick.length?S.quick:[{t:'fuel',name:'ค่าน้ำมัน'}]).forEach(p=>q.append(qRow(p)));
+}
+
+/* missions + rewards (logic in missions.js, tested) */
+function stat(key){
+  const t=dayTotals(key),d=JGoals.parse(key),need=S.goals.reduce((a,g)=>a+dailyNeed(g,d),0);
+  return{ride:t.inc>0,commit:!!S.committed[key],met:t.inc>0&&need>0&&t.net>=need-.5,net:t.net,incN:t.items.filter(i=>i.t==='income').length};
+}
+function openPots(){const d=new Date();return S.goals.filter(g=>periodRange(g,d).active&&g.amount-savedIn(g,d,false)>0).map(g=>({id:g.id,name:g.name}))}
+function renderMissions(){
+  const memo={},st=k=>memo[k]??=stat(k);
+  const ms=JMissions.list(new Date(),st,S.missions.claimed),dm=x=>x.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'});
+  $('missLbl').textContent=`สำเร็จ ${ms.filter(m=>m.done).length}/${ms.length}`;
+  const ul=$('miss');ul.innerHTML='';
+  for(const m of ms){
+    const li=document.createElement('li');li.className=m.done?'done':'';
+    const prog=m.money?`${fmt(m.have)} / ${fmt(m.need)}`:`${Math.min(m.have,m.need)}/${m.need}`;
+    const when=m.over?'หมดรอบแล้ว รีบเปิดรางวัล':m.kind==='rand'?'ภารกิจพิเศษ หมดเขตเที่ยงคืนนี้':`ถึง ${dm(m.end)}`;
+    li.innerHTML=`<div class="miss-hd"><span><span class="tag ${m.kind}">${m.label}</span>${esc(m.title)}</span>
+      ${m.claimed?'<span class="got">✓ รับแล้ว</span>':m.done?'<button type="button" class="btn open">เปิดรางวัล</button>':''}</div>
+      <div class="gbar"><i style="width:${Math.min(100,m.have/m.need*100)}%"></i></div>
+      <div class="miss-ft"><span class="fig">${prog}</span> · ${when}</div>`;
+    li.querySelector('.open')?.addEventListener('click',()=>claim(m));
+    ul.append(li);
+  }
+  const bs=S.missions.badges,stars=S.missions.stars;$('badges').hidden=!bs.length&&!stars;
+  $('badges').innerHTML=`ดาว <b class="fig">⭐${stars}</b> · เหรียญ ${bs.length}/${JMissions.BADGES.length} <b>${bs.join('')}</b>`;
+}
+function claim(m){
+  if(S.missions.claimed[m.id])return;
+  const rw=JMissions.roll(m.kind,S.missions.badges,Math.random);rw.at=Date.now();rw.from=m.title;
+  if(rw.hide)rw.due=iso(new Date());   // quietly joins the next transfer that today's profit can cover
+  S.missions.claimed[m.id]=rw;
+  if(rw.type==='badge')S.missions.badges.push(rw.badge);
+  if(rw.type==='star')S.missions.stars=(S.missions.stars||0)+rw.stars;
+  save();render();showReward(rw);confetti();
+}
+function showReward(c){
+  const ico=$('rIco');ico.classList.remove('pop');void ico.offsetWidth;ico.classList.add('pop');
+  ico.textContent=c.type==='badge'?c.badge:c.type==='treat'?'🍜':'⭐';
+  $('rMain').innerHTML=c.type==='badge'?'ได้เหรียญใหม่!':c.type==='treat'?`ให้รางวัลตัวเอง <span class="fig">${fmt(c.amt)}</span>`:`ได้ <span class="fig">${c.stars}</span> ดาว`;
+  $('rSub').textContent=c.type==='badge'?`เก็บไว้ในสมุดเหรียญ (${S.missions.badges.length}/${JMissions.BADGES.length})`
+    :c.type==='treat'?'ซื้อของอร่อยหรือพักได้ตามนี้ ใช้จากยอด "ใช้ได้วันนี้" ไม่แตะเงินเก็บ'
+    :`รวมทั้งหมด ${S.missions.stars} ดาว`;
+  $('rewardSheet').showModal();
+}
+
 /* toast */
 let toastTimer;
 function toast(msg,action,fn){
@@ -797,7 +948,14 @@ function dropCredit(){
 /* wiring */
 $('seg').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(t){tab=t;render();$('amount').focus()}};
 $('addForm').onsubmit=e=>{e.preventDefault();const v=+$('amount').value;if(v>0){addEntry(tab,v);$('amount').value='';$('amount').blur()}};
-$('savePresets').onclick=()=>{S.presets={fuel:+$('pFuel').value||0};save();render();toast('บันทึกปุ่มลัดแล้ว')};
+$('savePresets').onclick=()=>{
+  S.quick=[...$('qEdit').children].map(r=>{const [n,t,a]=r.querySelectorAll('input,select');
+    return{id:uid(),name:n.value.trim()||NAME[t.value],t:t.value,amt:+a.value}}).filter(p=>p.amt>0);
+  save();render();renderQuickEdit();toast('บันทึกปุ่มลัดแล้ว');
+};
+$('qAdd').onclick=()=>{const r=qRow({t:'other'});$('qEdit').append(r);r.querySelector('input').focus()};
+$('xMax').onchange=()=>{S.xferMax=+$('xMax').value;save();render();toast(S.xferMax?`โอนไม่เกิน ${S.xferMax} กองต่อวัน`:'โอนทุกกองทุกวัน')};
+$('settings').addEventListener('toggle',()=>{if($('settings').open){renderQuickEdit();$('xMax').value=String(S.xferMax??3)}});
 $('commit').onclick=commitToday;
 $('addGoal').onclick=()=>openGoal(null);
 $('setupGoal').onclick=()=>openGoal(null);
@@ -807,6 +965,7 @@ $('dateLabel').onclick=()=>{cur=new Date();render()};
 // roll over to the new day if the app stays open past midnight
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=iso(new Date());if(render.lastToday&&render.lastToday!==t&&iso(cur)===render.lastToday)cur=new Date();render.lastToday=t;render()}});
 render.lastToday=iso(new Date());
+upgrade();
 dropCredit();
 renderBackupNote();
 render();

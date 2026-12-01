@@ -76,3 +76,43 @@ test('periodLabel', () => {
   assert.equal(periodLabel(span({ months: 6 })), '6 เดือน');
   assert.equal(periodLabel(span({ months: 3, repeat: true })), 'ทุก 3 เดือน');
 });
+
+const { spread } = require('../goals.js');
+const mk = (id, amount) => ({ id, name: id, amount, period: 'month', saved: {} });
+
+test('spread: at most max pots per day, same total as allocate', () => {
+  const gs = ['a', 'b', 'c', 'd', 'e'].map(id => mk(id, 3000));
+  const d = D(2026, 12, 1), net = 1000;
+  const xs = spread(gs, d, net, 3);
+  assert.ok(xs.length <= 3 && xs.length > 0);
+  const want = Math.round(allocate(gs, d, net).reduce((a, x) => a + x.amt, 0));
+  assert.equal(xs.reduce((a, x) => a + x.amt, 0), want);
+  xs.forEach(x => assert.ok(Number.isInteger(x.amt)));
+  assert.deepEqual(spread(gs, d, net, 3), xs, 'stable for the same day');
+});
+
+test('spread: max 0 or few pots = every pot', () => {
+  const gs = [mk('a', 3100), mk('b', 3100)];
+  assert.equal(spread(gs, D(2026, 12, 1), 1000, 3).length, 2);
+  assert.equal(spread(gs.concat(mk('c', 3100), mk('d', 3100)), D(2026, 12, 1), 1000, 0).length, 4);
+});
+
+test('spread: pots due within 3 days are always paid', () => {
+  const gs = ['a', 'b', 'c', 'd'].map(id => mk(id, 3000));
+  const xs = spread(gs, D(2026, 12, 30), 99999, 2); // monthly pots: 2 days left
+  assert.equal(xs.length, 4);
+});
+
+test('spread over a whole month fills every pot', () => {
+  const gs = ['a', 'b', 'c', 'd', 'e', 'f'].map(id => mk(id, 1500));
+  for (let i = 1; i <= 31; i++) {
+    const d = D(2026, 12, i);
+    for (const x of spread(gs, d, 5000, 3)) gs.find(g => g.id === x.id).saved[ymd(d)] = x.amt;
+  }
+  gs.forEach(g => assert.ok(Math.abs(savedIn(g, D(2026, 12, 31), false) - 1500) <= 1, g.id + ' ' + savedIn(g, D(2026, 12, 31), false)));
+});
+
+test('bonus counts as saved', () => {
+  const g = { ...mk('a', 1000), bonus: { '2026-12-01': 100 } };
+  assert.equal(savedIn(g, D(2026, 12, 5), false), 100);
+});
