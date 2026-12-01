@@ -42,8 +42,9 @@
   function savedIn(g, d, beforeToday) {
     const r = periodRange(g, d), a = iso(r.start), b = iso(r.end), t = iso(day(d));
     let s = 0;
-    for (const m of [g.saved, g.bonus]) // bonus = เงินที่โอนเพิ่มจากรางวัลภารกิจ
-      for (const [k, v] of Object.entries(m || {})) if (k >= a && k <= b && (!beforeToday || k < t)) s += v;
+    // bonus = เงินรางวัลที่แอบเก็บเพิ่ม (+), out = เงินรางวัลที่โอนออกไปใช้ (−)
+    for (const [m, sign] of [[g.saved, 1], [g.bonus, 1], [g.out, -1]])
+      for (const [k, v] of Object.entries(m || {})) if (k >= a && k <= b && (!beforeToday || k < t)) s += sign * v;
     return s;
   }
 

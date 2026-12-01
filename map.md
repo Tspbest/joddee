@@ -36,7 +36,7 @@
 | 86–91 | กรอบ section / panel | `/* sections */` |
 | 93–134 | บันทึกรายการ: แท็บประเภท (3 แท็บ) ช่องเงิน ปุ่มลัด รายการ ปุ่ม `.btn` | `/* logging */` |
 | 136–154 | สรุปวันนี้ + รายการโอนเข้ากอง `.xfer` | `/* summary */` |
-| 156–189 | ภารกิจ `.miss`, `.tag.week/.month/.rand`, `.badges`, sheet รางวัล `.reward/.r-ico`, แถวแก้ปุ่มลัด `.qrow` | `/* missions */` |
+| 156–189 | ภารกิจ `.pend` (เงินรางวัลรอโอนออก), `.miss`, `.tag.week/.month/.rand`, `.badges`, sheet รางวัล `.reward/.r-ico`, แถวแก้ปุ่มลัด `.qrow` | `/* missions */` |
 | 191–197 | กราฟแท่งรายเดือน | `/* month */` |
 | 199–218 | การ์ดเป้าหมาย (`.per.month/.year/.span`) | `/* goals */` |
 | 220–229 | ช่องกรอก `.field`, `.lbl`, `.form`, `.full` | `/* fields */` |
@@ -55,7 +55,7 @@
 | 298–311 | Hero "ใช้ได้วันนี้" | `spendable`, `status`, `laneFill`, `rider`, `pct`, `netMeta`, `needMeta`, `setupGoal` |
 | 313–330 | บันทึกรายการ (รายได้ / น้ำมัน / อื่นๆ) | `seg` (แท็บ `data-t`), `addForm`, `amount`, `quick` (ปุ่มลัด + ปุ่ม "แก้ไขปุ่มลัด"), `list`, `countLbl` |
 | 332–347 | สรุปวันนี้ + โอนเข้ากองเงินเก็บ | `bIncome`, `bCost`, `bNet`, `bSave` (รวมยอดรางวัลที่แอบเพิ่ม), `bSpend`, `xfer`, `xferH`, `xferList`, `xferNone`, `commit` (class `go` = ปุ่มเขียวเด่น + เรืองแสง, `done` = กดแล้ว), `commitHint` |
-| 349–356 | ภารกิจ | `missLbl`, `miss`, `badges` (ดาว + เหรียญ) |
+| 349–356 | ภารกิจ | `missLbl`, `pending` (เงินรางวัลรอโอนออก), `miss`, `badges` (ดาว + เหรียญ) |
 | 358–369 | เดือนนี้ | `bars`, `lastDay`, `mNet`, `mSaved`, `mDays`, `monthLbl` |
 | 371–375 | เป้าหมายเก็บเงิน | `goals`, `addGoal`, `goalCount` |
 | 377–420 | บัญชี ตั้งค่า และสำรองข้อมูล (`<details id="settings">`) | |
@@ -67,7 +67,7 @@
 | 426–444 | Sheet แก้ไขรายการ | `entrySheet`, `entryForm`, `eTypes`, `eAmt`, `eMemo`, `eDelete` |
 | 446–464 | Sheet เป้าหมาย | `goalSheet`, `goalForm`, `gName`, `gAmt`, `gPeriod` (`month`/`year`/`span`), `gSpan`, `gMonths`, `gRepeat`, `gPreview`, `gDelete` |
 | 466–475 | Sheet ข้อมูลไม่ตรงกัน (เครื่อง vs บัญชี) | `syncSheet`, `sMsg`, `useLocal`, `useCloud` |
-| 477–487 | Sheet รางวัลภารกิจ | `rewardSheet`, `rewardForm`, `rIco`, `rMain`, `rSub` (แสดงแค่เหรียญ/ดาว/ให้รางวัลตัวเอง ไม่บอกยอดที่แอบเก็บ) |
+| 477–487 | Sheet รางวัลภารกิจ | `rewardSheet`, `rewardForm`, `rIco`, `rMain`, `rSub`, `rPay` (`value=pay` = โอนเงินรางวัลออกแล้ว), `rOk` (ไม่บอกยอดที่แอบเก็บ) |
 | ~489–490 | Toast + confetti | `toast`, `toastMsg`, `toastBtn`, `confetti` |
 
 ### 3. JavaScript (บรรทัด ~492–972)
@@ -87,7 +87,7 @@
 | 724–748 | สำรองข้อมูล | `downloadBackup`, export, import, `renderBackupNote()` |
 | 749–835 | **บัญชี + ซิงก์** | `renderSyncStatus`, `renderAccount`, `useCloud`, `askSide`, `syncOnLogin`, `doAuth`, sign out |
 | 837–850 | แก้ปุ่มลัด (ตั้งค่า) | `QT`, `qRow(p)`, `renderQuickEdit()` (วาดตอนเปิด `#settings`) |
-| 852–908 | **ภารกิจ + รางวัล** | `stat(key)` → `{ride,commit,met,net,incN}`, `openPots()`, `renderMissions()`, `claim(m)` (สุ่มรางวัล + ตั้ง `due` ให้ยอดซ่อน), `showReward(c)` |
+| 852–908 | **ภารกิจ + รางวัล** | `stat(key)` → `{ride,commit,met,net,incN}`, `openPots()`, `renderMissions()`, `cashPot(amt)` (กองที่มีเงินพอ + รอบเหลือ ≥ 3 วัน), `claim(m)` (สุ่มรางวัล + ตั้ง `due` ให้ยอดซ่อน; ไม่มีกองพอ → ได้ดาวแทน), `showReward(id)`, `cashOut(id)` (บันทึก `g.out[วันนี้]`, มีเลิกทำ), `pendingCash()` |
 | (ก่อน toast) | **แจ้งเตือน** | `NKEY='joddee-notif'` (อ่านแล้ว/เด้ง toast แล้ว เก็บต่อเครื่อง), `notifs()` (ลงรายได้ 1–3 วันก่อนแต่ไม่กดเก็บ, ภารกิจพิเศษวันนี้มา, ภารกิจสำเร็จรอเปิดรางวัล), `renderNotifs()`, `toggleNotifs(force)`, `goTo(id)`, `remind()` (เด้ง toast + กระดิ่งสั่น ครั้งเดียวต่อเรื่อง ตอนเปิดแอป/ข้ามวัน) |
 | ~ | `toast(msg,action,fn)` | |
 | 919–933 | Motion | `animateNum`, `confetti()` |
@@ -105,14 +105,14 @@
 | `spread(goals, d, net, max)` → `[{id,name,amt}]` | **ที่แอปใช้จริง**: ยอดรวมเท่า `allocate` แต่ลงแค่ไม่เกิน `max` กอง สุ่มแบบคงที่ตามวัน (ถ่วงด้วยเป้ารายวัน) กองที่เหลือ ≤ 3 วันได้เสมอ เป็นบาทเต็ม; `max=0` = ทุกกอง |
 | `rng(seed)` | ตัวสุ่มที่ได้ผลเดิมเมื่อ seed เดิม |
 | `periodLabel(g)` | `รายเดือน` / `รายปี` / `6 เดือน` / `ทุก 3 เดือน` |
-| `savedIn` | นับทั้ง `g.saved` และ `g.bonus` |
+| `savedIn` | `g.saved` + `g.bonus` − `g.out` (เงินรางวัลที่โอนออก) → เป้ารายวันวันหลังสูงขึ้นเองให้ครบตอนสิ้นรอบ |
 
 ## `missions.js`
 
 | ฟังก์ชัน | ทำอะไร |
 |---|---|
 | `list(today, stat, claimed)` | ภารกิจที่แสดง: 2 ภารกิจสัปดาห์ (เริ่มจันทร์) + 2 ภารกิจเดือน (สุ่มจาก `ride`/`commit`/`met` คงที่ต่อรอบ) + ภารกิจรายวัน (สุ่ม 2–3 วันต่อสัปดาห์ด้วย `dailyDays(ws)`: กำไรถึง X / รายได้ N รอบ / กดเก็บเข้าเป้า) + ของรอบก่อนที่สำเร็จแต่ยังไม่เปิดรางวัล |
-| `roll(kind, owned, r)` | สุ่มรางวัลที่ผู้ขับเห็น: `badge` / `star` / `treat` + อาจมี `hide` = ยอดที่**แอบ**รวมเข้ารายการโอนเข้ากองของวัน (ไม่บอกว่าเป็นรางวัล) ตาม `TABLE` |
+| `roll(kind, owned, r)` | สุ่มรางวัลที่ผู้ขับเห็น: `cash` (เงินรางวัล ให้โอนออกจากกองมาใช้, ~50%) / `badge` / `star` + อาจมี `hide` = ยอดที่**แอบ**รวมเข้ารายการโอนเข้ากองของวัน (ไม่บอกว่าเป็นรางวัล) ตาม `TABLE` |
 | `weekStart(d)` | วันจันทร์ของสัปดาห์ |
 
 ## `sync.js`
@@ -145,9 +145,11 @@
   presets:   { fuel },           // เก่า: ไม่ใช้แล้ว (upgrade() แปลงเป็น quick)
   quick:     [ {id, name, t:'fuel'|'other'|'income', amt} ],   // ปุ่มลัด ตั้งชื่อได้ (ชื่อ ≠ ชื่อประเภท → ใส่เป็น memo)
   xferMax:   3,                  // โอนเข้ากองไม่เกินกี่กองต่อวัน (0 = ทุกกอง)
-  missions:  { claimed: { "<missionId>": {type:'badge'|'star'|'treat', badge?, stars?, amt?, hide?, due?, paid?:'YYYY-MM-DD', at, from} }, badges: ['🔥',…], stars },
+  missions:  { claimed: { "<missionId>": {type:'cash'|'badge'|'star'|'treat', amt?, goal?, goalName?, cashed?:'YYYY-MM-DD', badge?, stars?, hide?, due?, paid?:'YYYY-MM-DD', at, from} }, badges: ['🔥',…], stars },
+             // cash = เงินรางวัลให้โอนออกจากกอง goal (cashed = วันที่โอนออก); paid = วันที่ยอดซ่อน hide ถูกโอนเข้า
              // hide = ยอดเงินรางวัลที่แอบรวมเข้ารายการโอน; type 'save' = รูปแบบเก่า (ถือเป็น hide)
              // goals[].bonus: { "YYYY-MM-DD": บาท } = ยอดซ่อนที่โอนแล้ววันนั้น (นับเป็นเงินเก็บ)
+             // goals[].out:   { "YYYY-MM-DD": บาท } = เงินรางวัลที่โอนออกจากกองวันนั้น (หักจากเงินเก็บ)
   lastBackup?,                    // เวลาที่ export ล่าสุด
   updatedAt                       // เวลาแก้ล่าสุด (ms) ใช้ตัดสินทิศทางซิงก์
 }

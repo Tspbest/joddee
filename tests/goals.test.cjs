@@ -116,3 +116,13 @@ test('bonus counts as saved', () => {
   const g = { ...mk('a', 1000), bonus: { '2026-12-01': 100 } };
   assert.equal(savedIn(g, D(2026, 12, 5), false), 100);
 });
+
+test('reward withdrawal lowers saved and raises the daily need so the month still ends on target', () => {
+  const g = { ...mk('a', 3000), saved: {}, out: {} };
+  for (let i = 1; i <= 31; i++) {
+    const d = D(2026, 12, i), k = ymd(d);
+    g.saved[k] = dailyNeed(g, d);
+    if (i === 10) g.out[k] = 200;  // cash reward taken out of this pot
+  }
+  assert.ok(Math.abs(savedIn(g, D(2026, 12, 31), false) - 3000) < 0.01);
+});

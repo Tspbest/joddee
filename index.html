@@ -178,6 +178,10 @@ input[type=number]{-moz-appearance:textfield}
 .hint{margin:var(--s2) 0 0;font-size:13px;color:var(--muted);text-align:center}
 
 /* missions */
+.pend{display:flex;align-items:center;gap:var(--s3);padding:var(--s3);margin-bottom:var(--s3);border-radius:var(--r-sm);
+  background:rgba(196,245,96,.08);border:1px solid rgba(196,245,96,.3);font-size:14px}
+.pend span{flex:1;min-width:0}
+.pend .btn{height:40px;padding:0 var(--s4);font-size:14px}
 .miss{list-style:none;margin:0;padding:0}
 .miss li{padding:var(--s3) 0}
 .miss li+li{border-top:1px solid var(--line)}
@@ -376,6 +380,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <section class="sec" aria-labelledby="h-miss">
     <div class="sec-h"><h3 id="h-miss">ภารกิจ</h3><span id="missLbl"></span></div>
     <div class="panel">
+      <div id="pending"></div>
       <ul class="miss" id="miss"></ul>
       <p class="badges" id="badges" hidden></p>
     </div>
@@ -505,7 +510,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="sheet-h"><h3 id="rTitle">รางวัลภารกิจ</h3><button type="button" class="close" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="reward"><div class="r-ico" id="rIco">🎁</div><p class="r-main" id="rMain"></p><p class="r-sub" id="rSub"></p></div>
     <div class="sheet-actions">
-      <button class="btn wide" value="ok">เยี่ยม</button>
+      <button class="btn wide" value="pay" id="rPay">โอนออกแล้ว</button>
+      <button class="btn sub wide" value="ok" id="rOk">เยี่ยม</button>
     </div>
   </form>
 </dialog>
@@ -659,7 +665,7 @@ function renderMonth(d){
   $('lastDay').textContent=last;
   let tot=0,saved=0,days=0,max=1;const nets=[];
   for(let i=1;i<=last;i++){const k=iso(new Date(y,m,i)),t=dayTotals(k);nets.push([k,t]);
-    if(t.items.length){days++;tot+=t.net}saved+=S.committed[k]||0;max=Math.max(max,Math.abs(t.net))}
+    if(t.items.length){days++;tot+=t.net}saved+=(S.committed[k]||0)-S.goals.reduce((a,g)=>a+(g.out?.[k]||0),0);max=Math.max(max,Math.abs(t.net))}
   const bars=$('bars');bars.innerHTML='';
   nets.forEach(([k,t])=>{const i=document.createElement('i');
     i.style.height=t.items.length?Math.max(4,Math.abs(t.net)/max*100)+'%':'2px';
@@ -909,6 +915,8 @@ function renderMissions(){
   const memo={},st=k=>memo[k]??=stat(k);
   const ms=JMissions.list(new Date(),st,S.missions.claimed),dm=x=>x.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'});
   $('missLbl').textContent=`สำเร็จ ${ms.filter(m=>m.done).length}/${ms.length}`;
+  $('pending').innerHTML=pendingCash().map(([id,c])=>`<div class="pend"><span>💸 เงินรางวัล <b class="fig">${fmt(c.amt)}</b> โอนออกจากกอง <b>${esc(c.goalName)}</b></span><button type="button" class="btn" data-cash="${esc(id)}">โอนออกแล้ว</button></div>`).join('');
+  $('pending').querySelectorAll('[data-cash]').forEach(b=>b.onclick=()=>cashOut(b.dataset.cash));
   const ul=$('miss');ul.innerHTML='';
   for(const m of ms){
     const li=document.createElement('li');li.className=m.done?'done':'';
@@ -924,24 +932,47 @@ function renderMissions(){
   const bs=S.missions.badges,stars=S.missions.stars;$('badges').hidden=!bs.length&&!stars;
   $('badges').innerHTML=`ดาว <b class="fig">⭐${stars}</b> · เหรียญ ${bs.length}/${JMissions.BADGES.length} <b>${bs.join('')}</b>`;
 }
+// pot to take a cash reward from: round still running (≥ 3 days left so the daily target can make it back), enough money; richest first
+function cashPot(amt){
+  const d=new Date();
+  return S.goals.filter(g=>periodRange(g,d).active&&daysLeft(g,d)>=3&&savedIn(g,d,false)>=amt)
+    .sort((a,b)=>savedIn(b,d,false)-savedIn(a,d,false))[0]||null;
+}
 function claim(m){
   if(S.missions.claimed[m.id])return;
   const rw=JMissions.roll(m.kind,S.missions.badges,Math.random);rw.at=Date.now();rw.from=m.title;
+  if(rw.type==='cash'){const g=cashPot(rw.amt);if(g){rw.goal=g.id;rw.goalName=g.name}else{rw.type='star';rw.stars=m.kind==='month'?10:m.kind==='week'?3:1;delete rw.amt}}
   if(rw.hide)rw.due=iso(new Date());   // quietly joins the next transfer that today's profit can cover
   S.missions.claimed[m.id]=rw;
   if(rw.type==='badge')S.missions.badges.push(rw.badge);
   if(rw.type==='star')S.missions.stars=(S.missions.stars||0)+rw.stars;
-  save();render();showReward(rw);confetti();
+  save();render();showReward(m.id);confetti();
 }
-function showReward(c){
+let rewardId=null;
+function showReward(id){
+  const c=S.missions.claimed[id];if(!c)return;rewardId=id;
   const ico=$('rIco');ico.classList.remove('pop');void ico.offsetWidth;ico.classList.add('pop');
-  ico.textContent=c.type==='badge'?c.badge:c.type==='treat'?'🍜':'⭐';
-  $('rMain').innerHTML=c.type==='badge'?'ได้เหรียญใหม่!':c.type==='treat'?`ให้รางวัลตัวเอง <span class="fig">${fmt(c.amt)}</span>`:`ได้ <span class="fig">${c.stars}</span> ดาว`;
-  $('rSub').textContent=c.type==='badge'?`เก็บไว้ในสมุดเหรียญ (${S.missions.badges.length}/${JMissions.BADGES.length})`
-    :c.type==='treat'?'ซื้อของอร่อยหรือพักได้ตามนี้ ใช้จากยอด "ใช้ได้วันนี้" ไม่แตะเงินเก็บ'
-    :`รวมทั้งหมด ${S.missions.stars} ดาว`;
+  ico.textContent=c.type==='cash'?'💸':c.type==='badge'?c.badge:c.type==='treat'?'🍜':'⭐';
+  $('rMain').innerHTML=c.type==='cash'?`เงินรางวัล <span class="fig">${fmt(c.amt)}</span>`
+    :c.type==='badge'?'ได้เหรียญใหม่!':c.type==='treat'?`ให้รางวัลตัวเอง <span class="fig">${fmt(c.amt)}</span>`:`ได้ <span class="fig">${c.stars}</span> ดาว`;
+  $('rSub').textContent=c.type==='cash'?(c.cashed?`โอนออกจากกอง ${c.goalName} แล้ว`:`โอนออกจากกอง ${c.goalName} มาใช้ได้เลย แล้วกด "โอนออกแล้ว"`)
+    :c.type==='badge'?`เก็บไว้ในสมุดเหรียญ (${S.missions.badges.length}/${JMissions.BADGES.length})`
+    :c.type==='treat'?'ใช้จากยอด "ใช้ได้วันนี้" ไม่แตะเงินเก็บ':`รวมทั้งหมด ${S.missions.stars} ดาว`;
+  const pay=c.type==='cash'&&!c.cashed;$('rPay').hidden=!pay;$('rOk').textContent=pay?'ไว้ทีหลัง':'เยี่ยม';
   $('rewardSheet').showModal();
 }
+// cash reward: rider moves the money out of the pot; recorded as g.out so goals stay honest (daily target makes it back)
+function cashOut(id){
+  const c=S.missions.claimed[id];if(!c||c.type!=='cash'||c.cashed)return;
+  const d=new Date();let g=S.goals.find(x=>x.id===c.goal);
+  if(!g||savedIn(g,d,false)<c.amt||!periodRange(g,d).active)g=cashPot(c.amt);
+  if(!g){toast('ตอนนี้ยังไม่มีกองที่มีเงินพอ ไว้ลองใหม่วันหลัง');return}
+  const key=iso(d);(g.out??={})[key]=(g.out[key]||0)+c.amt;c.cashed=key;c.goal=g.id;c.goalName=g.name;
+  save();render();
+  toast(`โอนเงินรางวัล ${fmt(c.amt)} ออกจาก ${g.name} แล้ว`,'เลิกทำ',()=>{g.out[key]-=c.amt;if(g.out[key]<=0)delete g.out[key];delete c.cashed;save();render()});
+}
+$('rewardForm').addEventListener('submit',ev=>{if(ev.submitter?.value==='pay'&&rewardId)cashOut(rewardId);rewardId=null});
+const pendingCash=()=>Object.entries(S.missions.claimed).filter(([,c])=>c.type==='cash'&&!c.cashed);
 
 /* notifications (bell dropdown). read state is per device: localStorage joddee-notif = {seen:{id:1}, toasted:{id:1}} */
 const NKEY='joddee-notif';
@@ -960,6 +991,7 @@ function notifs(){
   }
   const ms=JMissions.list(today,st,S.missions.claimed),daily=ms.find(m=>m.kind==='rand'&&!m.over);
   if(daily&&!daily.done&&!daily.claimed)out.push({id:'daily:'+iso(today),ico:'🎯',t:'ภารกิจพิเศษวันนี้มาแล้ว',s:daily.title+' · หมดเขตเที่ยงคืน',go:()=>goTo('h-miss')});
+  pendingCash().forEach(([id,c])=>out.push({id:'cash:'+id,ico:'💸',t:`เงินรางวัล ${fmt(c.amt)} รอโอนออกมาใช้`,s:`โอนออกจากกอง ${c.goalName}`,go:()=>goTo('h-miss')}));
   ms.filter(m=>m.done&&!m.claimed).forEach(m=>out.push({id:'done:'+m.id,ico:'🎁',t:'ภารกิจสำเร็จ เปิดรางวัลได้เลย',s:m.title,go:()=>goTo('h-miss')}));
   return out;
 }

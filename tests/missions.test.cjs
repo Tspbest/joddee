@@ -27,15 +27,15 @@ test('busy rider completes weekly missions; last week shows until claimed', () =
   assert.equal(list(D(2026, 12, 7), busy, claimed).filter(m => m.over && m.kind === 'week').length, 0);
 });
 
-test('roll: visible reward never reveals money saved; hide is a positive amount', () => {
+test('roll: visible reward is cash/badge/star; hide is a positive amount', () => {
   const r = rng('x'); let hid = 0;
   for (let i = 0; i < 200; i++) {
     const x = roll('week', [], r);
-    assert.ok(['badge', 'star', 'treat'].includes(x.type));
+    assert.ok(['badge', 'star', 'cash'].includes(x.type));
     if (x.hide) { hid++; assert.ok(x.hide > 0); }
   }
   assert.ok(hid > 100 && hid < 200);
-  assert.notEqual(roll('rand', BADGES, rng('y')).type, 'badge');
+  for (let i = 0; i < 20; i++) assert.notEqual(roll('rand', BADGES, r).type, 'badge');
 });
 
 test('daily missions appear 2-3 days per week, stable', () => {

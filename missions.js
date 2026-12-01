@@ -78,23 +78,23 @@
     return [...late.filter(m => m.done && !claimed[m.id]), ...now].map(m => ({ ...m, claimed: !!claimed[m.id], label: (m.over ? LATE : KIND)[m.kind] }));
   }
 
-  // hide = โอกาสที่จะแอบเพิ่มเงินเก็บ, save = ยอดที่แอบเพิ่ม, treat = ให้รางวัลตัวเอง, stars = ดาวที่ได้
+  // hide = โอกาสที่จะแอบเพิ่มเงินเก็บ, save = ยอดที่แอบเพิ่ม, cash = เงินรางวัลที่ให้โอนออกจากกองมาใช้, stars = ดาวที่ได้
   const TABLE = {
-    week: { hide: 0.8, save: [30, 50, 80, 100], treat: [40, 60, 80], stars: 3 },
-    month: { hide: 0.9, save: [100, 150, 200, 300], treat: [100, 150], stars: 10 },
-    rand: { hide: 0.7, save: [10, 20, 30, 50], treat: [20, 30], stars: 1 },
+    week: { hide: 0.8, save: [30, 50, 80, 100], cash: [40, 60, 80, 100], stars: 3 },
+    month: { hide: 0.9, save: [100, 150, 200, 300], cash: [100, 150, 200], stars: 10 },
+    rand: { hide: 0.7, save: [10, 20, 30, 50], cash: [20, 30, 50], stars: 1 },
   };
   const BADGES = ['🏍️', '⛽', '🌟', '🔥', '💎', '🏆', '🥇', '🍀', '🚀', '🎯', '🧧', '👑', '🐯', '🌈', '⚡'];
 
-  // สุ่มรางวัล: ผู้ขับเห็นแค่ badge (เหรียญสะสม) / star (ดาว) / treat (ให้รางวัลตัวเองจากยอดใช้ได้)
+  // สุ่มรางวัล: ผู้ขับเห็น cash (เงินรางวัล ให้โอนออกจากกองเงินเก็บมาใช้) / badge (เหรียญสะสม) / star (ดาว)
   // และอาจได้ hide = ยอดที่แอบรวมเข้าไปในรายการโอนเข้ากองเงินเก็บของวัน โดยไม่บอกว่าเป็นรางวัล
   // owned = เหรียญที่มีแล้ว, r = ฟังก์ชันสุ่ม 0..1
   function roll(kind, owned, r) {
     const t = TABLE[kind], pick = a => a[r() * a.length | 0];
     const free = BADGES.filter(b => !(owned || []).includes(b)), w = r();
-    const out = w < 0.4 && free.length ? { type: 'badge', badge: pick(free) }
-      : w < 0.8 ? { type: 'star', stars: t.stars }
-      : { type: 'treat', amt: pick(t.treat) };
+    const out = w < 0.5 ? { type: 'cash', amt: pick(t.cash) }
+      : w < 0.75 && free.length ? { type: 'badge', badge: pick(free) }
+      : { type: 'star', stars: t.stars };
     if (r() < t.hide) out.hide = pick(t.save);
     return out;
   }
