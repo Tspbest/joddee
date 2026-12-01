@@ -43,7 +43,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .wrap{max-width:440px;margin:0 auto;padding:var(--s4) var(--s4) var(--s10)}
 
 /* header */
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s5)}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s5);position:relative;z-index:15}
 .brand{display:flex;align-items:center;gap:var(--s3)}
 .logo{width:40px;height:40px;border-radius:var(--r-sm);display:grid;place-items:center;background:var(--lime);color:#0a0d0b}
 .logo svg{width:26px;height:20px}
@@ -55,6 +55,27 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .datenav button:hover:not(:disabled){background:var(--raise-2);color:var(--ink)}
 .datenav button:disabled{opacity:.3;cursor:default}
 .datenav span{font-size:14px;font-weight:500;min-width:84px;text-align:center;cursor:pointer}
+.top-r{display:flex;align-items:center;gap:var(--s2)}
+/* notifications dropdown */
+.notif{position:relative}
+.bell{width:42px;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--raise);display:grid;place-items:center;cursor:pointer;color:var(--soft);position:relative}
+.bell:hover,.bell[aria-expanded=true]{color:var(--ink);background:var(--raise-2)}
+.bell b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--warn);color:#0a0d0b;
+  font-size:11px;font-weight:700;display:grid;place-items:center;line-height:1}
+.bell.ring svg{animation:ring 1.2s var(--ease) 2}
+@keyframes ring{10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-14deg)}50%{transform:none}}
+.ndrop{position:absolute;right:0;top:50px;z-index:15;width:min(330px,calc(100vw - 32px));background:var(--raise);border:1px solid var(--line);
+  border-radius:var(--r);box-shadow:0 16px 40px rgba(0,0,0,.55);padding:var(--s2);animation:in .25s var(--ease)}
+.ndrop h4{margin:var(--s2);font-size:14px;font-weight:600}
+.ndrop ul{list-style:none;margin:0;padding:0;max-height:60vh;overflow:auto}
+.ndrop li button{display:flex;gap:var(--s3);align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:var(--s3) var(--s2);border-radius:var(--r-sm);cursor:pointer}
+.ndrop li button:hover{background:var(--raise-2)}
+.ndrop .ico{font-size:20px;line-height:1.3;flex:none}
+.ndrop .nt{display:block;font-size:14px;font-weight:500;line-height:1.4}
+.ndrop .ns{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.ndrop .warn .nt{color:var(--c-fuel)}
+.ndrop .new .nt::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lime);margin-left:6px;vertical-align:2px}
+.nempty{padding:var(--s3) var(--s2);font-size:14px;color:var(--muted)}
 
 /* hero */
 .hero{position:relative;padding:var(--s6) var(--s5) var(--s5);border-radius:24px;background:var(--raise);
@@ -144,6 +165,9 @@ input[type=number]{-moz-appearance:textfield}
 .sum .final dd{color:var(--lime)}
 .sum .final.neg dd{color:var(--warn)}
 #commit{margin-top:var(--s4)}
+#commit.go{height:58px;font-size:17px;font-weight:700;animation:glow 2.4s var(--ease) infinite}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(196,245,96,.45)}70%,100%{box-shadow:0 0 0 14px rgba(196,245,96,0)}}
+#commit.done{color:var(--lime);border-color:rgba(196,245,96,.35)}
 .xfer{margin-top:var(--s3);padding:var(--s3) var(--s4);background:var(--bg);border-radius:var(--r-sm)}
 .xfer h4{margin:0 0 var(--s1);font-size:13px;font-weight:500;color:var(--muted)}
 .xfer ul{list-style:none;margin:0;padding:0}
@@ -284,11 +308,19 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div class="logo"><svg><use href="#scooter"/></svg></div>
       <div><h1>จดดี</h1><p>รายได้ไรเดอร์ เก็บตามเป้า</p></div>
     </div>
+    <div class="top-r">
     <nav class="datenav" aria-label="เลือกวัน">
       <button id="prev" aria-label="วันก่อนหน้า"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       <span id="dateLabel" aria-live="polite" title="กลับไปวันนี้"></span>
       <button id="next" aria-label="วันถัดไป"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </nav>
+    <div class="notif">
+      <button class="bell" id="bell" aria-label="การแจ้งเตือน" aria-haspopup="true" aria-expanded="false" aria-controls="ndrop">
+        <svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="bellDot" hidden></b>
+      </button>
+      <div class="ndrop" id="ndrop" hidden><h4>การแจ้งเตือน</h4><ul id="nlist"></ul></div>
+    </div>
+    </div>
   </header>
 
   <section class="hero" aria-labelledby="h-spend">
@@ -605,7 +637,8 @@ function render(){
   $('finalRow').classList.toggle('neg',spend<0);
   const committed=S.committed[key],cb=$('commit');
   cb.hidden=!hasGoals; $('commitHint').hidden=!hasGoals||!!committed;
-  cb.textContent=committed?`เก็บเข้าเป้าแล้ว ${fmt(committed)} · แตะเพื่อยกเลิก`:`เก็บเงินวันนี้เข้าเป้า ${fmt(saveAmt)}`;
+  cb.className=committed?'btn sub wide done':saveAmt>0?'btn wide go':'btn sub wide';
+  cb.textContent=committed?`✓ เก็บเข้าเป้าแล้ว ${fmt(committed)} · แตะเพื่อยกเลิก`:`💰 เก็บเงิน${key===today?'วันนี้':'วันนั้น'}เข้าเป้า ${fmt(saveAmt)}`;
   cb.disabled=!committed&&saveAmt<=0;
   // which savings pot gets how much today (actual amounts once committed)
   const xs=committed?S.goals.map(g=>({name:g.name,amt:(g.saved?.[key]||0)+(g.bonus?.[key]||0)})).filter(x=>x.amt>0).sort((a,b)=>b.amt-a.amt):withExtra(plan(d,net),extra);
@@ -614,6 +647,7 @@ function render(){
   $('xferList').innerHTML=xs.map(x=>`<li><span>${esc(x.name)}</span><span class="fig">${fmt(x.amt)}</span></li>`).join('');
 
   renderMissions();
+  renderNotifs();
   renderMonth(d);
   renderGoals(d);
   render.ready=true;
@@ -909,6 +943,54 @@ function showReward(c){
   $('rewardSheet').showModal();
 }
 
+/* notifications (bell dropdown). read state is per device: localStorage joddee-notif = {seen:{id:1}, toasted:{id:1}} */
+const NKEY='joddee-notif';
+function nState(){try{const o=JSON.parse(localStorage.getItem(NKEY));return{seen:o?.seen||{},toasted:o?.toasted||{}}}catch(e){return{seen:{},toasted:{}}}}
+function nSave(o){try{localStorage.setItem(NKEY,JSON.stringify(o))}catch(e){}}
+function goTo(id){$('ndrop').hidden=true;$('bell').setAttribute('aria-expanded','false');
+  setTimeout(()=>$(id).scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'}),50)}
+function notifs(){
+  const out=[],today=new Date(),memo={},st=k=>memo[k]??=stat(k);
+  // income logged on one of the last 3 days but not saved into goals
+  if(S.goals.length)for(let i=1;i<=3;i++){
+    const d=new Date();d.setDate(d.getDate()-i);const k=iso(d),t=dayTotals(k);if(t.inc<=0||S.committed[k])continue;
+    const amt=Math.round(Math.min(Math.max(t.net,0),S.goals.reduce((a,g)=>a+dailyNeed(g,d),0)));if(amt<=0)continue;
+    out.push({id:'commit:'+k,ico:'💰',warn:true,t:`${i===1?'เมื่อวาน':'วัน'+d.toLocaleDateString('th-TH',{weekday:'long'})}ลงรายได้แล้ว แต่ยังไม่ได้กดเก็บเงิน`,
+      s:`แตะเพื่อไปกดเก็บเข้าเป้า ${fmt(amt)}`,go:()=>{cur=d;render();goTo('commit')}});
+  }
+  const ms=JMissions.list(today,st,S.missions.claimed),daily=ms.find(m=>m.kind==='rand'&&!m.over);
+  if(daily&&!daily.done&&!daily.claimed)out.push({id:'daily:'+iso(today),ico:'🎯',t:'ภารกิจพิเศษวันนี้มาแล้ว',s:daily.title+' · หมดเขตเที่ยงคืน',go:()=>goTo('h-miss')});
+  ms.filter(m=>m.done&&!m.claimed).forEach(m=>out.push({id:'done:'+m.id,ico:'🎁',t:'ภารกิจสำเร็จ เปิดรางวัลได้เลย',s:m.title,go:()=>goTo('h-miss')}));
+  return out;
+}
+function renderNotifs(){
+  const ns=notifs(),{seen}=nState(),open=!$('ndrop').hidden,unread=ns.filter(n=>!seen[n.id]).length;
+  const dot=$('bellDot');dot.textContent=unread>9?'9+':unread;dot.hidden=!unread||open;
+  $('bell').setAttribute('aria-label',unread?`การแจ้งเตือน ${unread} รายการใหม่`:'การแจ้งเตือน');
+  const ul=$('nlist');ul.innerHTML=ns.length?'':'<li class="nempty">ไม่มีการแจ้งเตือน</li>';
+  ns.forEach(n=>{const li=document.createElement('li');
+    li.innerHTML=`<button type="button" class="${n.warn?'warn':''} ${seen[n.id]&&!renderNotifs.fresh?.[n.id]?'':'new'}"><span class="ico">${n.ico}</span><span><span class="nt">${esc(n.t)}</span><span class="ns">${esc(n.s)}</span></span></button>`;
+    li.firstChild.onclick=n.go;ul.append(li)});
+  renderNotifs.ns=ns;
+}
+function toggleNotifs(force){
+  const dd=$('ndrop'),open=force??dd.hidden;dd.hidden=!open;$('bell').setAttribute('aria-expanded',open);
+  if(open){ // mark everything as read, but keep the "new" dot inside this time
+    const o=nState();renderNotifs.fresh={};
+    (renderNotifs.ns||[]).forEach(n=>{if(!o.seen[n.id])renderNotifs.fresh[n.id]=1});
+    const ids=new Set((renderNotifs.ns||[]).map(n=>n.id));
+    o.seen=Object.fromEntries(Object.keys(o.seen).filter(k=>ids.has(k)).concat([...ids]).map(k=>[k,1]));nSave(o);
+  }else renderNotifs.fresh=null;
+  renderNotifs();
+}
+// on open: one toast for the most important unread notification, once per notification
+function remind(){
+  const o=nState(),n=(renderNotifs.ns||[]).find(n=>!o.seen[n.id]&&!o.toasted[n.id]); // list order = priority
+  if(!n)return;o.toasted[n.id]=1;nSave(o);
+  $('bell').classList.remove('ring');void $('bell').offsetWidth;$('bell').classList.add('ring');
+  setTimeout(()=>toast(n.t,'ดู',n.go),600);
+}
+
 /* toast */
 let toastTimer;
 function toast(msg,action,fn){
@@ -957,18 +1039,22 @@ $('qAdd').onclick=()=>{const r=qRow({t:'other'});$('qEdit').append(r);r.querySel
 $('xMax').onchange=()=>{S.xferMax=+$('xMax').value;save();render();toast(S.xferMax?`โอนไม่เกิน ${S.xferMax} กองต่อวัน`:'โอนทุกกองทุกวัน')};
 $('settings').addEventListener('toggle',()=>{if($('settings').open){renderQuickEdit();$('xMax').value=String(S.xferMax??3)}});
 $('commit').onclick=commitToday;
+$('bell').onclick=e=>{e.stopPropagation();toggleNotifs()};
+document.addEventListener('click',e=>{if(!$('ndrop').hidden&&!e.target.closest('.notif'))toggleNotifs(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ndrop').hidden){toggleNotifs(false);$('bell').focus()}});
 $('addGoal').onclick=()=>openGoal(null);
 $('setupGoal').onclick=()=>openGoal(null);
 $('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render()};
 $('next').onclick=()=>{if(iso(cur)<iso(new Date())){cur.setDate(cur.getDate()+1);render()}};
 $('dateLabel').onclick=()=>{cur=new Date();render()};
 // roll over to the new day if the app stays open past midnight
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=iso(new Date());if(render.lastToday&&render.lastToday!==t&&iso(cur)===render.lastToday)cur=new Date();render.lastToday=t;render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=iso(new Date());if(render.lastToday&&render.lastToday!==t&&iso(cur)===render.lastToday)cur=new Date();render.lastToday=t;render();remind()}});
 render.lastToday=iso(new Date());
 upgrade();
 dropCredit();
 renderBackupNote();
 render();
+remind();
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

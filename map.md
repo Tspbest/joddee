@@ -31,7 +31,7 @@
 |---|---|---|
 | 19–30 | Design tokens: สี ฟอนต์ ระยะห่าง มุมโค้ง | `:root{` |
 | 31–43 | พื้นฐาน body, `.fig` (ฟอนต์ตัวเลข), `.wrap`, `[hidden]` | |
-| 45–57 | หัวแอป + ปุ่มเลื่อนวัน | `/* header */` |
+| 45–~80 | หัวแอป + ปุ่มเลื่อนวัน + กระดิ่งแจ้งเตือน (`.top-r`, `.bell`, `.ndrop`) | `/* header */`, `/* notifications dropdown */` |
 | 59–84 | Hero: ตัวเลข "ใช้ได้วันนี้" + แถบมอเตอร์ไซค์วิ่ง | `/* hero */` |
 | 86–91 | กรอบ section / panel | `/* sections */` |
 | 93–134 | บันทึกรายการ: แท็บประเภท (3 แท็บ) ช่องเงิน ปุ่มลัด รายการ ปุ่ม `.btn` | `/* logging */` |
@@ -51,10 +51,10 @@
 | บรรทัด | ส่วนบนหน้าจอ | id สำคัญ |
 |---|---|---|
 | ~277–283 | SVG symbol (มอเตอร์ไซค์, ลูกศร) | `#scooter`, `#chev` |
-| ~286–296 | หัวแอป + เลือกวัน | `prev`, `next`, `dateLabel` |
+| ~306–325 | หัวแอป + เลือกวัน + แจ้งเตือน | `prev`, `next`, `dateLabel`, `bell`, `bellDot` (จำนวนยังไม่อ่าน), `ndrop`, `nlist` |
 | 298–311 | Hero "ใช้ได้วันนี้" | `spendable`, `status`, `laneFill`, `rider`, `pct`, `netMeta`, `needMeta`, `setupGoal` |
 | 313–330 | บันทึกรายการ (รายได้ / น้ำมัน / อื่นๆ) | `seg` (แท็บ `data-t`), `addForm`, `amount`, `quick` (ปุ่มลัด + ปุ่ม "แก้ไขปุ่มลัด"), `list`, `countLbl` |
-| 332–347 | สรุปวันนี้ + โอนเข้ากองเงินเก็บ | `bIncome`, `bCost`, `bNet`, `bSave` (รวมยอดรางวัลที่แอบเพิ่ม), `bSpend`, `xfer`, `xferH`, `xferList`, `xferNone`, `commit`, `commitHint` |
+| 332–347 | สรุปวันนี้ + โอนเข้ากองเงินเก็บ | `bIncome`, `bCost`, `bNet`, `bSave` (รวมยอดรางวัลที่แอบเพิ่ม), `bSpend`, `xfer`, `xferH`, `xferList`, `xferNone`, `commit` (class `go` = ปุ่มเขียวเด่น + เรืองแสง, `done` = กดแล้ว), `commitHint` |
 | 349–356 | ภารกิจ | `missLbl`, `miss`, `badges` (ดาว + เหรียญ) |
 | 358–369 | เดือนนี้ | `bars`, `lastDay`, `mNet`, `mSaved`, `mDays`, `monthLbl` |
 | 371–375 | เป้าหมายเก็บเงิน | `goals`, `addGoal`, `goalCount` |
@@ -88,7 +88,8 @@
 | 749–835 | **บัญชี + ซิงก์** | `renderSyncStatus`, `renderAccount`, `useCloud`, `askSide`, `syncOnLogin`, `doAuth`, sign out |
 | 837–850 | แก้ปุ่มลัด (ตั้งค่า) | `QT`, `qRow(p)`, `renderQuickEdit()` (วาดตอนเปิด `#settings`) |
 | 852–908 | **ภารกิจ + รางวัล** | `stat(key)` → `{ride,commit,met,net,incN}`, `openPots()`, `renderMissions()`, `claim(m)` (สุ่มรางวัล + ตั้ง `due` ให้ยอดซ่อน), `showReward(c)` |
-| 910–917 | `toast(msg,action,fn)` | |
+| (ก่อน toast) | **แจ้งเตือน** | `NKEY='joddee-notif'` (อ่านแล้ว/เด้ง toast แล้ว เก็บต่อเครื่อง), `notifs()` (ลงรายได้ 1–3 วันก่อนแต่ไม่กดเก็บ, ภารกิจพิเศษวันนี้มา, ภารกิจสำเร็จรอเปิดรางวัล), `renderNotifs()`, `toggleNotifs(force)`, `goTo(id)`, `remind()` (เด้ง toast + กระดิ่งสั่น ครั้งเดียวต่อเรื่อง ตอนเปิดแอป/ข้ามวัน) |
+| ~ | `toast(msg,action,fn)` | |
 | 919–933 | Motion | `animateNum`, `confetti()` |
 | 935–944 | ลบรายการเครดิตเก่า | `dropCredit()` |
 | 946–972 | **Wiring** | ผูก event ปุ่มทั้งหมด (รวม `savePresets`, `qAdd`, `xMax`, toggle ของ `#settings`), ข้ามเที่ยงคืน, `upgrade()` ตอนเปิด, service worker |
@@ -152,7 +153,7 @@
 }
 ```
 
-localStorage อื่น: `joddee-auth` (session ของ Supabase), `joddee-sync` (สถานะซิงก์ของเครื่อง ดู `meta()`)
+localStorage อื่น: `joddee-auth` (session ของ Supabase), `joddee-sync` (สถานะซิงก์ของเครื่อง ดู `meta()`), `joddee-notif` (`{seen, toasted}` แจ้งเตือนที่อ่าน/เด้งแล้ว ไม่ซิงก์)
 
 ## สูตรหลัก (ดู `goals.js` + ต้น `render()`)
 
@@ -175,6 +176,7 @@ localStorage อื่น: `joddee-auth` (session ของ Supabase), `joddee-s
 | ข้อความสถานะใต้ตัวเลขใหญ่ | `render()` ส่วน `/* hero */` (`#status`) |
 | ปุ่มลัดจำนวนเงิน | `render()` ส่วน `/* logging */` (`#quick`) + `qRow`/`renderQuickEdit`/`savePresets` |
 | ภารกิจ / รางวัล / ความยาก | `missions.js` (`CAT`, `N`, `secret`, `TABLE`, `BADGES`) + เทส; UI ที่ JS `/* missions + rewards */` |
+| เพิ่มเรื่องแจ้งเตือน | JS `notifs()` (ลำดับในลิสต์ = ความสำคัญของ toast) |
 | จำนวนกองที่โอนต่อวัน | `spread` ใน `goals.js` + ตั้งค่า `#xMax` |
 | เพิ่มฟิลด์ในเป้าหมาย | HTML `goalSheet`, JS `openGoal` / `goalFields` / submit `goalForm`, `renderGoals` |
 | รายการโอนเข้ากองเงินเก็บ | `render()` ส่วน `/* summary */` (`xfer`) + `allocate` ใน `goals.js` |
